@@ -172,7 +172,7 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
       },
       {
         type: 'paragraph',
-        text: 'Every order is inspected prior to dispatch. However, if your order arrives damaged or broken during transit, please notify us within 48 hours of delivery. Please email clear photos or an unboxing video to connect@achiachi.in or WhatsApp us at +91 8840741202. We will dispatch an immediate replacement at no cost or issue a 100% refund.',
+        text: 'Every order is inspected prior to dispatch. However, if your order arrives damaged or broken during transit, please notify us within 48 hours of delivery. Please email clear photos or an unboxing video to care@achichiz.com or WhatsApp us at +91 8840741202. We will dispatch an immediate replacement at no cost or issue a 100% refund.',
       },
       {
         type: 'heading',
@@ -284,7 +284,7 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
       },
       {
         type: 'paragraph',
-        text: 'For any inquiries, data deletion requests, or grievances regarding our privacy practices, please contact our Grievance Officer at HARIVON ENTERPRISES PRIVATE LIMITED, B-002, I.M.T Estate-II, Wing-B, Aliganj, New Hyderabad, Lucknow – 226007, Uttar Pradesh. Email: connect@achiachi.in / achichizofficial@gmail.com.',
+        text: 'For any inquiries, data deletion requests, or grievances regarding our privacy practices, please contact our Grievance Officer at HARIVON ENTERPRISES PRIVATE LIMITED, B-002, I.M.T Estate-II, Wing-B, Aliganj, New Hyderabad, Lucknow – 226007, Uttar Pradesh. Email: care@achichiz.com.',
       },
     ],
     seo: {
@@ -437,7 +437,7 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
       },
       {
         type: 'paragraph',
-        text: 'We may update this policy occasionally to align with technical improvements or legal standards. If you have questions about how cookies are used, please reach out to us at connect@achiachi.in.',
+        text: 'We may update this policy occasionally to align with technical improvements or legal standards. If you have questions about how cookies are used, please reach out to us at care@achichiz.com.',
       },
     ],
     seo: {

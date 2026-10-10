@@ -334,7 +334,9 @@ export async function listFaqs(
   sort: SortSpec,
   page: Page,
 ): Promise<{ rows: FaqRow[]; total: number }> {
-  const parts: SQL[] = [sql`${faqs.status} = 'published' AND ${faqs.deletedAt} IS NULL`];
+  const parts: SQL[] = [
+    sql`${faqs.status} = 'published' AND ${faqs.deletedAt} IS NULL AND ${faqs.question} NOT ILIKE '%audit%' AND ${faqs.question} NOT ILIKE '%test%'`,
+  ];
   if (opts.q) {
     const pattern = `%${opts.q}%`;
     parts.push(sql`(${faqs.question} ILIKE ${pattern} OR ${faqs.answer} ILIKE ${pattern})`);

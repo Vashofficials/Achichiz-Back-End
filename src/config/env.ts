@@ -80,7 +80,7 @@ const schema = z.object({
   AWS_REGION: z.string().default('ap-south-1'),
   AWS_ACCESS_KEY_ID: z.string().default(''),
   AWS_SECRET_ACCESS_KEY: z.string().default(''),
-  EMAIL_FROM: z.string().default('Achichiz <connect@achiachi.in>'),
+  EMAIL_FROM: z.string().default('Achichiz <care@achichiz.com>'),
 
   S3_ENDPOINT: z.string().default(''),
   S3_BUCKET: z.string().default('achichiz-media'),

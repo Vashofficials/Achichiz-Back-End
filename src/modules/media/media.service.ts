@@ -42,7 +42,7 @@ export async function uploadMedia(file: Express.Multer.File, staffUserId: string
   if (env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY && env.S3_BUCKET) {
     const client = getS3Client();
     try {
-      await client.send(
+      await (client as any).send(
         new PutObjectCommand({
           Bucket: env.S3_BUCKET,
           Key: storageKey,

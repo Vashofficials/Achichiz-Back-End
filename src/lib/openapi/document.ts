@@ -281,7 +281,7 @@ export function buildDocument(surface: Surface): Record<string, unknown> {
     info: {
       ...SURFACE_META[surface],
       version: process.env.npm_package_version ?? '0.1.0',
-      contact: { name: 'Achichiz Engineering', email: 'connect@achiachi.in' },
+      contact: { name: 'Achichiz Engineering', email: 'care@achichiz.com' },
     },
     servers: [
       { url: env.API_PUBLIC_URL, description: env.isProduction ? 'Production' : 'Local' },
