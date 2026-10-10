@@ -6,11 +6,7 @@ async function main() {
   console.log('Archiving test and audit FAQs from the production database...');
 
   const result = await db
-    .update(faqs)
-    .set({
-      status: 'archived',
-      deletedAt: new Date(),
-    })
+    .delete(faqs)
     .where(
       or(
         sql`${faqs.question} ILIKE '%audit%'`,
