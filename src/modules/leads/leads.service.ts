@@ -57,7 +57,7 @@ export function normaliseIndianMobile(input: string | undefined): string | null 
 export const companyNameFor = (company: string | undefined, contactName: string): string =>
   company?.trim() || contactName;
 
-/** `Achichiz <connect@achiachi.in>` → `connect@achiachi.in`. */
+/** `Achichiz <care@achichiz.com>` → `care@achichiz.com`. */
 export function addressOf(from: string): string {
   const angled = /<([^>]+)>/.exec(from);
   return (angled?.[1] ?? from).trim();

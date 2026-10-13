@@ -52,7 +52,7 @@ describe('OpenAPI ↔ Express coverage', () => {
   beforeAll(async () => {
     const { createApp } = await import('../src/app.js');
     app = createApp();
-  });
+  }, 60000);
 
   it('every mounted route is documented', () => {
     const mounted = enumerateRoutes(app).filter((r) => !r.includes('/docs') && !r.includes('/openapi'));

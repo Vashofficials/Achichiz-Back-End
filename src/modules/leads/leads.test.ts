@@ -59,11 +59,11 @@ describe('companyNameFor', () => {
 
 describe('addressOf', () => {
   it('extracts the address from a display-name From header', () => {
-    expect(addressOf('Achichiz <connect@achiachi.in>')).toBe('connect@achiachi.in');
+    expect(addressOf('Achichiz <care@achichiz.com>')).toBe('care@achichiz.com');
   });
 
   it('passes a bare address through', () => {
-    expect(addressOf('connect@achiachi.in')).toBe('connect@achiachi.in');
+    expect(addressOf('care@achichiz.com')).toBe('care@achichiz.com');
   });
 });
 

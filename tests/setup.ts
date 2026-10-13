@@ -10,8 +10,12 @@ process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL ??= 'silent';
 process.env.JWT_CUSTOMER_SECRET ??= 'test-customer-secret-at-least-32-characters-long';
 process.env.JWT_STAFF_SECRET ??= 'test-staff-secret-at-least-32-characters-long!!';
-process.env.DATABASE_URL ??= 'postgres://achichiz:achichiz@localhost:5432/achichiz_test';
-process.env.REDIS_URL ??= 'redis://localhost:6379/1';
+if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.includes('test')) {
+  process.env.DATABASE_URL = 'postgres://achichiz:achichiz@localhost:5432/achichiz_test';
+}
+if (!process.env.REDIS_URL) {
+  process.env.REDIS_URL = 'redis://localhost:6379/1';
+}
 process.env.CORS_ORIGINS ??= 'http://localhost:3000';
 
 beforeAll(() => {
