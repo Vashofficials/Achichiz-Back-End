@@ -268,20 +268,23 @@ export async function login(
 
   // Resolve mobile to email if a 10-digit number is provided.
   if (/^\d{10}$/.test(input.emailOrMobile)) {
-    try {
-      const { getAuth } = await import('firebase-admin/auth');
-      const { getFirebaseApp } = await import('../../config/firebase.js');
-      const userRecord = await getAuth(getFirebaseApp()).getUserByPhoneNumber('+91' + input.emailOrMobile);
-      if (userRecord.email) {
-        email = userRecord.email;
-      } else {
+    const customerByMobile = await repo.findCustomerByMobile(input.emailOrMobile);
+    if (customerByMobile?.email) {
+      email = customerByMobile.email;
+    } else {
+      try {
+        const { getAuth } = await import('firebase-admin/auth');
+        const { getFirebaseApp } = await import('../../config/firebase.js');
+        const userRecord = await getAuth(getFirebaseApp()).getUserByPhoneNumber('+91' + input.emailOrMobile);
+        if (userRecord.email) {
+          email = userRecord.email;
+        } else {
+          throw new UnauthenticatedError(INVALID_CREDENTIALS);
+        }
+      } catch (err) {
+        logger.warn({ err }, 'auth.firebase_signin_failed');
         throw new UnauthenticatedError(INVALID_CREDENTIALS);
       }
-    } catch (err) {
-      // The response must not distinguish causes, but an operator still needs
-      // to see WHY — a Firebase outage and a wrong password look identical.
-      logger.warn({ err }, 'auth.firebase_signin_failed');
-      throw new UnauthenticatedError(INVALID_CREDENTIALS);
     }
   }
 

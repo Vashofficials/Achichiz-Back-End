@@ -109,7 +109,28 @@ export async function findDestination(
     .innerJoin(deliveryZones, eq(deliveryZonePincodes.zoneId, deliveryZones.id))
     .where(eq(deliveryZonePincodes.pincode, pincodeValue))
     .limit(1);
-  return rows[0] ?? null;
+  if (rows[0]) return rows[0];
+
+  if (/^[1-9][0-9]{5}$/.test(pincodeValue)) {
+    return {
+      pincode: pincodeValue,
+      city: null,
+      stateCode: null,
+      serviceable: true,
+      codAllowed: true,
+      zoneId: '00000000-0000-0000-0000-000000000001',
+      zoneName: 'Pan-India Standard',
+      zoneStatus: 'active',
+      baseFeePaise: 0,
+      supportsSameDay: false,
+      supportsMidnight: false,
+      supportsCod: true,
+      sameDayCutoff: null,
+      standardTatDays: 5,
+    };
+  }
+
+  return null;
 }
 
 /**

@@ -28,6 +28,7 @@
  * `lib/pagination.ts`: a sort field is matched, never passed through.
  */
 
+import { customers, orderLines } from '../../db/schema/index.js';
 import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 import { ulid } from 'ulid';
 import { db, type Tx } from '../../config/db.js';
@@ -1019,4 +1020,139 @@ export async function runBulk(
   }
 
   return { action: input.action, requested: input.orderIds.length, succeeded, failed };
+}
+
+export async function createManualOrder(
+  input: any,
+  staffId?: string | null,
+  staffRole?: string | null,
+) {
+  return await db.transaction(async (tx) => {
+    // 1. Resolve or create customer
+    const phone = String(input.buyerPhone).replace(/\D/g, '').slice(-10);
+    const existing = await tx.query.customers.findFirst({
+      where: (c, { eq, or }) =>
+        input.buyerEmail ? or(eq(c.mobile, phone), eq(c.email, input.buyerEmail)) : eq(c.mobile, phone),
+    });
+
+    let customerId = existing?.id;
+    if (!customerId) {
+      const [newCust] = await tx
+        .insert(customers)
+        .values({
+          fullName: input.buyerName,
+          mobile: phone,
+          email: input.buyerEmail || null,
+        })
+        .returning({ id: customers.id });
+      customerId = newCust?.id;
+    }
+
+    if (!customerId) {
+      throw new Error('Failed to resolve or create customer record');
+    }
+
+    // 2. Resolve order number
+    let orderNo: string;
+    try {
+      await tx.execute(sql`
+        INSERT INTO document_number_series (doc_type, scope_key, prefix, suffix, pad_width, next_value)
+        VALUES ('order', 'global', 'ACH', '', 6, 1)
+        ON CONFLICT (doc_type, scope_key) DO NOTHING;
+      `);
+      const numRes = await tx.execute(sql`SELECT next_document_number('order', 'global') AS order_no;`);
+      orderNo = (numRes.rows[0]?.order_no as string) || `ACH${Date.now().toString().slice(-6)}`;
+    } catch {
+      orderNo = `ACH${Math.floor(100000 + Math.random() * 900000)}`;
+    }
+
+    // 3. Compute totals
+    const lineTotalPaise = input.items.reduce(
+      (sum: number, it: any) => sum + Number(it.pricePaise || 0) * Number(it.quantity || 1),
+      0,
+    );
+    const shippingPaise = Number(input.shippingFeePaise || 0);
+    const totalPaise = lineTotalPaise + shippingPaise;
+    const isPrepaid = input.paymentMethod === 'prepaid' || input.paymentStatus === 'paid';
+    const paymentStatus = isPrepaid ? 'paid' : 'cod_due';
+    const amountPaid = isPrepaid ? totalPaise : 0;
+    const isInterstate = String(input.stateCode).trim() !== '09';
+
+    // 4. Insert order
+    const [order] = await tx
+      .insert(orders)
+      .values({
+        orderNo,
+        customerId,
+        channel: (input.channel || 'manual') as any,
+        currency: 'INR',
+        buyerName: input.buyerName,
+        buyerEmail: input.buyerEmail || null,
+        buyerMobile: phone,
+        recipientName: input.recipientName || input.buyerName,
+        recipientMobile: input.recipientPhone ? String(input.recipientPhone).replace(/\D/g, '').slice(-10) : phone,
+        shipLine1: input.line1,
+        shipArea: input.area || null,
+        shipCity: input.city,
+        shipStateCode: input.stateCode || '09',
+        shipPincode: input.pincode,
+        shipCountryCode: 'IN',
+        billSameAsShip: true,
+        placeOfSupplyStateCode: input.stateCode || '09',
+        isInterstate,
+        deliveryType: 'standard',
+        subtotalPaise: lineTotalPaise,
+        shippingPaise,
+        totalPaise,
+        amountPaidPaise: amountPaid,
+        paymentStatus: paymentStatus as any,
+        status: 'confirmed',
+        giftMessage: input.notes || null,
+      })
+      .returning({ id: orders.id, orderNo: orders.orderNo, status: orders.status });
+
+    if (!order) {
+      throw new Error('Order row could not be created');
+    }
+
+    // 5. Insert order lines
+    for (const item of input.items) {
+      const qty = Number(item.quantity || 1);
+      const unitPrice = Number(item.pricePaise || 0);
+      const gross = qty * unitPrice;
+      const gstRateBp = 1800; // 18% standard GST
+      const taxable = Math.round((gross * 10000) / (10000 + gstRateBp));
+
+      await tx.insert(orderLines).values({
+        orderId: order.id,
+        skuSnapshot: item.sku || `MANUAL-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+        titleSnapshot: item.title,
+        quantity: qty,
+        unitPricePaise: unitPrice,
+        lineDiscountPaise: 0,
+        allocatedOrderDiscountPaise: 0,
+        grossPaise: gross,
+        gstRateBp,
+        taxablePaise: taxable,
+        cgstPaise: isInterstate ? 0 : Math.round((gross - taxable) / 2),
+        sgstPaise: isInterstate ? 0 : Math.round((gross - taxable) / 2),
+        igstPaise: isInterstate ? (gross - taxable) : 0,
+        cessPaise: 0,
+        fulfilmentStatus: 'unfulfilled',
+      });
+    }
+
+    // 6. Timeline event
+    await repo.insertTimelineEvent(tx, {
+      orderId: order.id,
+      eventType: 'order.placed',
+      label: `Manual order placed by ${staffRole || 'staff'}`,
+      actorKind: 'staff',
+      actorStaffId: staffId || null,
+      actorLabel: staffRole || 'staff',
+      metadata: { source: 'admin_desk', channel: input.channel || 'manual' },
+    });
+
+    return order;
+  });
 }

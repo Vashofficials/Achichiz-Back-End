@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { defineRoute } from '../../lib/openapi/define-route.js';
-import { ok, paginated, pageMeta } from '../../lib/http.js';
+import { ok, created, paginated, pageMeta } from '../../lib/http.js';
 import * as adminOrders from './admin-orders.service.js';
 import { STAFF_TRANSITIONS } from './admin-orders.state.js';
 import {
@@ -9,6 +9,7 @@ import {
   adminOrderIdParam,
   adminOrderListQuery,
   adminOrderSummary,
+  createManualOrderBody,
   availableTransition,
   cancelBody,
   noteBody,

@@ -585,28 +585,145 @@ export function isBeforeCutoff(nowHms: string, cutoff: string | null): boolean {
   return nowHms < cutoff.slice(0, 8);
 }
 
+export const PIN_PREFIX_STATE_MAP: Record<string, { stateCode: string; stateName: string; city: string }> = {
+  '11': { stateCode: '07', stateName: 'Delhi', city: 'New Delhi' },
+  '12': { stateCode: '06', stateName: 'Haryana', city: 'Gurgaon' },
+  '13': { stateCode: '06', stateName: 'Haryana', city: 'Ambala' },
+  '14': { stateCode: '03', stateName: 'Punjab', city: 'Ludhiana' },
+  '15': { stateCode: '03', stateName: 'Punjab', city: 'Bathinda' },
+  '16': { stateCode: '04', stateName: 'Chandigarh', city: 'Chandigarh' },
+  '17': { stateCode: '02', stateName: 'Himachal Pradesh', city: 'Shimla' },
+  '18': { stateCode: '01', stateName: 'Jammu and Kashmir', city: 'Jammu' },
+  '19': { stateCode: '01', stateName: 'Jammu and Kashmir', city: 'Srinagar' },
+  '20': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Aligarh' },
+  '21': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Prayagraj' },
+  '22': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Lucknow' },
+  '23': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Varanasi' },
+  '24': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Bareilly' },
+  '25': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Meerut' },
+  '26': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Pilibhit' },
+  '27': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Gorakhpur' },
+  '28': { stateCode: '09', stateName: 'Uttar Pradesh', city: 'Jhansi' },
+  '30': { stateCode: '08', stateName: 'Rajasthan', city: 'Jaipur' },
+  '31': { stateCode: '08', stateName: 'Rajasthan', city: 'Kota' },
+  '32': { stateCode: '08', stateName: 'Rajasthan', city: 'Bharatpur' },
+  '33': { stateCode: '08', stateName: 'Rajasthan', city: 'Bikaner' },
+  '34': { stateCode: '08', stateName: 'Rajasthan', city: 'Jodhpur' },
+  '36': { stateCode: '24', stateName: 'Gujarat', city: 'Rajkot' },
+  '37': { stateCode: '24', stateName: 'Gujarat', city: 'Jamnagar' },
+  '38': { stateCode: '24', stateName: 'Gujarat', city: 'Ahmedabad' },
+  '39': { stateCode: '24', stateName: 'Gujarat', city: 'Surat' },
+  '40': { stateCode: '27', stateName: 'Maharashtra', city: 'Mumbai' },
+  '41': { stateCode: '27', stateName: 'Maharashtra', city: 'Pune' },
+  '42': { stateCode: '27', stateName: 'Maharashtra', city: 'Nashik' },
+  '43': { stateCode: '27', stateName: 'Maharashtra', city: 'Aurangabad' },
+  '44': { stateCode: '27', stateName: 'Maharashtra', city: 'Nagpur' },
+  '45': { stateCode: '23', stateName: 'Madhya Pradesh', city: 'Indore' },
+  '46': { stateCode: '23', stateName: 'Madhya Pradesh', city: 'Bhopal' },
+  '47': { stateCode: '23', stateName: 'Madhya Pradesh', city: 'Gwalior' },
+  '48': { stateCode: '23', stateName: 'Madhya Pradesh', city: 'Jabalpur' },
+  '49': { stateCode: '22', stateName: 'Chhattisgarh', city: 'Raipur' },
+  '50': { stateCode: '36', stateName: 'Telangana', city: 'Hyderabad' },
+  '51': { stateCode: '37', stateName: 'Andhra Pradesh', city: 'Tirupati' },
+  '52': { stateCode: '37', stateName: 'Andhra Pradesh', city: 'Vijayawada' },
+  '53': { stateCode: '37', stateName: 'Andhra Pradesh', city: 'Visakhapatnam' },
+  '56': { stateCode: '29', stateName: 'Karnataka', city: 'Bengaluru' },
+  '57': { stateCode: '29', stateName: 'Karnataka', city: 'Mysuru' },
+  '58': { stateCode: '29', stateName: 'Karnataka', city: 'Hubli' },
+  '59': { stateCode: '29', stateName: 'Karnataka', city: 'Belagavi' },
+  '60': { stateCode: '33', stateName: 'Tamil Nadu', city: 'Chennai' },
+  '61': { stateCode: '33', stateName: 'Tamil Nadu', city: 'Tiruchirappalli' },
+  '62': { stateCode: '33', stateName: 'Tamil Nadu', city: 'Madurai' },
+  '63': { stateCode: '33', stateName: 'Tamil Nadu', city: 'Salem' },
+  '64': { stateCode: '33', stateName: 'Tamil Nadu', city: 'Coimbatore' },
+  '67': { stateCode: '32', stateName: 'Kerala', city: 'Kozhikode' },
+  '68': { stateCode: '32', stateName: 'Kerala', city: 'Kochi' },
+  '69': { stateCode: '32', stateName: 'Kerala', city: 'Thiruvananthapuram' },
+  '70': { stateCode: '19', stateName: 'West Bengal', city: 'Kolkata' },
+  '71': { stateCode: '19', stateName: 'West Bengal', city: 'Howrah' },
+  '72': { stateCode: '19', stateName: 'West Bengal', city: 'Midnapore' },
+  '73': { stateCode: '19', stateName: 'West Bengal', city: 'Siliguri' },
+  '74': { stateCode: '19', stateName: 'West Bengal', city: 'Asansol' },
+  '75': { stateCode: '21', stateName: 'Odisha', city: 'Bhubaneswar' },
+  '76': { stateCode: '21', stateName: 'Odisha', city: 'Cuttack' },
+  '77': { stateCode: '21', stateName: 'Odisha', city: 'Rourkela' },
+  '78': { stateCode: '18', stateName: 'Assam', city: 'Guwahati' },
+  '79': { stateCode: '11', stateName: 'Sikkim', city: 'Gangtok' },
+  '80': { stateCode: '10', stateName: 'Bihar', city: 'Patna' },
+  '81': { stateCode: '10', stateName: 'Bihar', city: 'Bhagalpur' },
+  '82': { stateCode: '10', stateName: 'Bihar', city: 'Gaya' },
+  '83': { stateCode: '20', stateName: 'Jharkhand', city: 'Ranchi' },
+  '84': { stateCode: '10', stateName: 'Bihar', city: 'Muzaffarpur' },
+  '85': { stateCode: '10', stateName: 'Bihar', city: 'Purnia' },
+};
+
 export async function checkServiceability(pincode: string, now = new Date()): Promise<Serviceability> {
   const row = await repo.findPincode(pincode);
 
-  // An unknown PIN code and a suspended one are the same answer to a shopper.
-  if (!row || !row.isServiceable || row.zoneStatus !== 'active') {
+  const today = istDate(now);
+
+  // If PIN code is not in an explicit local zone, provide Pan-India standard serviceability
+  // for all valid 6-digit Indian postal codes with instant city/state resolution.
+  if (!row) {
+    const isValidIndianPin = /^[1-9][0-9]{5}$/.test(pincode);
+    if (isValidIndianPin) {
+      const prefix = pincode.slice(0, 2);
+      const stateInfo = PIN_PREFIX_STATE_MAP[prefix] || {
+        stateCode: '09',
+        stateName: 'Uttar Pradesh',
+        city: 'Lucknow',
+      };
+
+      return {
+        pincode,
+        serviceable: true,
+        city: stateInfo.city ?? null,
+        stateCode: stateInfo.stateCode,
+        zoneName: 'Pan-India Standard',
+        tier: 'tier_2',
+        standardTatDays: 4,
+        estimatedDeliveryDate: addWorkingDays(today, 4),
+        sameDayEligible: false,
+        sameDayCutoff: null,
+        midnightEligible: false,
+        codEligible: true,
+      };
+    }
+
     return {
       pincode,
       serviceable: false,
-      city: row?.city ?? null,
-      stateCode: row?.stateCode ?? null,
-      zoneName: row?.zoneName ?? null,
-      tier: (row?.tier ?? null) as Serviceability['tier'],
-      standardTatDays: row?.standardTatDays ?? null,
+      city: null,
+      stateCode: null,
+      zoneName: null,
+      tier: null,
+      standardTatDays: null,
       estimatedDeliveryDate: null,
       sameDayEligible: false,
-      sameDayCutoff: row?.sameDayCutoff ?? null,
+      sameDayCutoff: null,
       midnightEligible: false,
       codEligible: false,
     };
   }
 
-  const today = istDate(now);
+  // A known PIN code that has been explicitly suspended in delivery zones
+  if (!row.isServiceable || row.zoneStatus !== 'active') {
+    return {
+      pincode,
+      serviceable: false,
+      city: row.city ?? null,
+      stateCode: row.stateCode ?? null,
+      zoneName: row.zoneName ?? null,
+      tier: (row.tier ?? null) as Serviceability['tier'],
+      standardTatDays: row.standardTatDays ?? null,
+      estimatedDeliveryDate: null,
+      sameDayEligible: false,
+      sameDayCutoff: row.sameDayCutoff ?? null,
+      midnightEligible: false,
+      codEligible: false,
+    };
+  }
+
   const tat = row.standardTatDays;
 
   return {

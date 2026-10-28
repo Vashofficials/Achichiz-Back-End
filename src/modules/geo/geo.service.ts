@@ -80,8 +80,47 @@ export type ReverseGeocodeResult = {
   serviceability: Awaited<ReturnType<typeof checkServiceability>> | null;
 };
 
+async function reverseGeocodeNominatim(lat: number, lng: number): Promise<ReverseGeocodeResult | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Achichiz/1.0 (care@achichiz.in)' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      address?: Record<string, string>;
+      display_name?: string;
+    };
+    const addr = data.address || {};
+    const street = addr.road || addr.pedestrian || addr.street || '';
+    const area = addr.suburb || addr.neighbourhood || addr.subdivision || addr.locality || '';
+    const city = addr.city || addr.town || addr.county || 'Lucknow';
+    const stateName = addr.state || 'Uttar Pradesh';
+    const pincode = addr.postcode ? addr.postcode.replace(/\D/g, '').slice(0, 6) : null;
+    const stateCode = stateName ? await gstCodeForState(stateName) : '09';
+    const serviceability = pincode ? await checkServiceability(pincode).catch(() => null) : null;
+
+    return {
+      line1: street || area || data.display_name || '',
+      area: area || null,
+      city,
+      stateCode: stateCode || '09',
+      stateName,
+      pincode,
+      formattedAddress: data.display_name || '',
+      serviceability,
+    };
+  } catch (err) {
+    logger.warn({ err }, 'nominatim reverse geocode fallback failed');
+    return null;
+  }
+}
+
 export async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeResult> {
   if (!env.GOOGLE_MAPS_API_KEY) {
+    const fallback = await reverseGeocodeNominatim(lat, lng);
+    if (fallback) return fallback;
     throw new UpstreamError('Location lookup is not configured. Enter the address manually.');
   }
 
@@ -108,17 +147,19 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseG
   }
 
   // Status FIRST, then emptiness. Reversing these masks a broken key: REQUEST_DENIED and
-  // OVER_QUERY_LIMIT both arrive with an empty `results`, and reporting those as "no address
-  // at that location" sends whoever is debugging to the customer's coordinates instead of to
-  // the Google Cloud console. `error_message` goes to the log only — it can echo the key.
+  // OVER_QUERY_LIMIT both arrive with an empty `results`. In that case, fall back to OSM Nominatim.
   if (body.status !== 'OK' && body.status !== 'ZERO_RESULTS') {
     logger.warn(
       { status: body.status, errorMessage: body.error_message },
-      'geocoding returned a non-OK status',
+      'geocoding returned a non-OK status, falling back to Nominatim',
     );
+    const fallback = await reverseGeocodeNominatim(lat, lng);
+    if (fallback) return fallback;
     throw new UpstreamError('Location lookup failed. Enter the address manually.');
   }
   if (body.status === 'ZERO_RESULTS' || body.results.length === 0) {
+    const fallback = await reverseGeocodeNominatim(lat, lng);
+    if (fallback) return fallback;
     throw new UnprocessableError(
       'No address found at that location. Enter the address manually.',
       'no_address_at_location',

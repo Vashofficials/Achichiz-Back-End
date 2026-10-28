@@ -366,3 +366,31 @@ export type AdminOrderDetailResponse = z.infer<typeof adminOrderDetail>;
 export type AdminOrderKpisResponse = z.infer<typeof adminOrderKpis>;
 export type OrderBulkResultResponse = z.infer<typeof orderBulkResult>;
 export type AvailableTransitionResponse = z.infer<typeof availableTransition>;
+
+export const manualOrderItem = z.object({
+  title: z.string().min(1).max(255),
+  quantity: z.number().int().min(1).default(1),
+  pricePaise: z.number().int().min(0),
+  sku: z.string().optional().nullable(),
+});
+
+export const createManualOrderBody = z.object({
+  buyerName: z.string().min(1).max(120),
+  buyerPhone: z.string().min(10).max(15),
+  buyerEmail: z.string().email().optional().nullable(),
+  recipientName: z.string().optional().nullable(),
+  recipientPhone: z.string().optional().nullable(),
+  line1: z.string().min(1).max(255),
+  area: z.string().optional().nullable(),
+  city: z.string().min(1).max(120),
+  stateCode: z.string().min(2).max(10).default('09'),
+  pincode: z.string().regex(/^\d{6}$/, 'A valid 6-digit PIN code is required.'),
+  channel: z.string().default('manual'),
+  paymentMethod: z.enum(['cod', 'prepaid', 'bank_transfer', 'upi']).default('cod'),
+  paymentStatus: z.enum(['paid', 'pending', 'cod_due']).default('cod_due'),
+  items: z.array(manualOrderItem).min(1),
+  shippingFeePaise: z.number().int().min(0).default(0),
+  notes: z.string().optional().nullable(),
+});
+
+export type CreateManualOrderInput = z.infer<typeof createManualOrderBody>;

@@ -269,6 +269,18 @@ export async function createRow(
   }
 
   const patch = toDbPatch(descriptor, body);
+
+  if (descriptor.slug === 'gift-cards') {
+    const crypto = await import('crypto');
+    const rawCode = `ACHI-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const hash = crypto.createHash('sha256').update(rawCode).digest('hex');
+    patch.code_hash = hash;
+    patch.code_last4 = rawCode.slice(-4);
+    if (!patch.balance_paise && patch.initial_value_paise) {
+      patch.balance_paise = patch.initial_value_paise;
+    }
+  }
+
   if (Object.keys(patch).length === 0) {
     throw new BadRequestError(`Nothing to create — no writable field was supplied.`);
   }

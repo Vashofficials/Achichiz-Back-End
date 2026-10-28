@@ -42,9 +42,9 @@ export const email = z
  */
 export const password = z
   .string()
-  .min(10, 'Use at least 10 characters.')
+  .min(6, 'Use at least 6 characters.')
   .max(256, 'Passwords longer than 256 characters are rejected to bound hashing cost.')
-  .describe('Plaintext password, 10–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest.');
+  .describe('Plaintext password, 6–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest.');
 
 export const otpCode = z
   .string()
@@ -90,7 +90,17 @@ export const signupBody = z.object({
 });
 
 export const loginBody = z.object({
-  emailOrMobile: z.union([email, mobile]).describe('Email address or mobile number.'),
+  emailOrMobile: z.preprocess((val) => {
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      const digits = trimmed.replace(/[\s\-\(\)]/g, '');
+      if (/^(\+91|91|0)?[6-9]\d{9}$/.test(digits)) {
+        return digits.replace(/^(\+91|91|0)/, '');
+      }
+      return trimmed;
+    }
+    return val;
+  }, z.union([email, mobile])).describe('Email address or mobile number.'),
   password: z.string().min(1).max(256).describe('The plaintext password. Never logged — see `config/logger.ts` redaction.'),
   cartToken: cartTokenField,
 });
