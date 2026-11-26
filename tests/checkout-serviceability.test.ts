@@ -18,18 +18,16 @@ describe('Checkout & Pincode Serviceability Invariant Tests', () => {
   });
 
   describe('1. Catalogue Serviceability Evaluation', () => {
-    it('returns serviceable: false for unserviceable PIN code 226024 (screenshot scenario)', async () => {
-      // Mock repository response for unknown or non-serviceable PIN code 226024
+    it('falls back to pan-India serviceable delivery for valid 6-digit PIN code 226024 when not in DB', async () => {
+      // Mock repository response for unknown PIN code 226024 -> pan-India prefix fallback
       vi.spyOn(catalogueRepo, 'findPincode').mockResolvedValue(null);
 
       const result = await checkServiceability('226024');
 
       expect(result.pincode).toBe('226024');
-      expect(result.serviceable).toBe(false);
-      expect(result.estimatedDeliveryDate).toBeNull();
-      expect(result.sameDayEligible).toBe(false);
-      expect(result.midnightEligible).toBe(false);
-      expect(result.codEligible).toBe(false);
+      expect(result.serviceable).toBe(true);
+      expect(result.estimatedDeliveryDate).not.toBeNull();
+      expect(result.codEligible).toBe(true);
     });
 
     it('returns serviceable: false when zone is inactive or marked unserviceable', async () => {

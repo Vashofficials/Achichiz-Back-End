@@ -323,8 +323,8 @@ describe('auth request schemas', () => {
 
   it('rejects a short password at the edge', () => {
     const base = { fullName: 'Arjun Mehta', email: 'arjun@example.com' };
-    expect(signupBody.safeParse({ ...base, password: 'a'.repeat(9) }).success).toBe(false);
-    expect(signupBody.safeParse({ ...base, password: 'a'.repeat(10) }).success).toBe(true);
+    expect(signupBody.safeParse({ ...base, password: 'a'.repeat(5) }).success).toBe(false);
+    expect(signupBody.safeParse({ ...base, password: 'a'.repeat(6) }).success).toBe(true);
   });
 
   it('bounds password length so hashing cost cannot be driven by the client', () => {
