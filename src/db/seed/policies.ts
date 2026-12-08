@@ -69,7 +69,7 @@ export async function seedPolicies(): Promise<{ upserted: number }> {
           now(),
           now()
         )
-        ON CONFLICT (route_path) WHERE deleted_at IS NULL DO UPDATE
+        ON CONFLICT (route_path) WHERE route_path IS NOT NULL DO UPDATE
           SET meta_title = EXCLUDED.meta_title,
               meta_description = EXCLUDED.meta_description,
               canonical_url = EXCLUDED.canonical_url,
