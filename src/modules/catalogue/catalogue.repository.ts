@@ -256,7 +256,10 @@ const handlesOfKind = (kinds: string[] | null): SQL<string[]> => {
   // compare against text. `sql.param` binds the whole array as one parameter.
   const filter = kinds ? sql`AND c.kind = ANY(${sql.param(kinds)}::text[])` : sql``;
   return sql<string[]>`coalesce((
-    SELECT array_agg(DISTINCT c.handle)
+    -- [ACH-P1-006] ::text because handle is a domain: array_agg would return handle[], an array
+    -- type node-pg has no parser for. It then arrived as the literal string "{a,b}" and the
+    -- storefront breadcrumb showed "{" as the product's collection.
+    SELECT array_agg(DISTINCT c.handle::text)
     FROM product_collections pc
     JOIN collections c ON c.id = pc.collection_id
     WHERE pc.product_id = ${products.id}
