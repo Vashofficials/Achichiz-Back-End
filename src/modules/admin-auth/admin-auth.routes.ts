@@ -1,9 +1,11 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
+import { env } from '../../config/env.js';
 import { defineRoute } from '../../lib/openapi/define-route.js';
 import { created, noContent, ok } from '../../lib/http.js';
 import { NotFoundError } from '../../lib/errors.js';
 import * as adminAuth from './admin-auth.service.js';
+import { devLoginAllowed } from './dev-login-guard.js';
 import {
   clearStaffRefreshCookie,
   readStaffRefreshCookie,
@@ -94,15 +96,15 @@ defineRoute(adminAuthRouter, {
   auth: 'public',
   request: {
     body: z.object({
-      email: z.string().email().default('vashtechnical@gmail.com'),
+      email: z.string().email(),
     }),
   },
   responses: {
     200: { description: 'Authenticated session', schema: loginResult },
   },
   handler: async ({ body, req, res }) => {
-    if (process.env['NODE_ENV'] === 'production') {
-      throw new NotFoundError('Endpoint not available in production');
+    if (!devLoginAllowed({ nodeEnv: env.NODE_ENV, flag: process.env['ADMIN_DEV_LOGIN'], databaseUrl: env.DATABASE_URL })) {
+      throw new NotFoundError('Endpoint not available');
     }
     const { result, refreshToken } = await adminAuth.devLogin(body.email, metaOf(req));
     setStaffRefreshCookie(res, refreshToken);
