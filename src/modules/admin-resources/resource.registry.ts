@@ -358,7 +358,9 @@ const collectionsResource = defineResource({
     updatedAt: collections.updatedAt,
   },
   // parentId and sortOrder are needed by the category tree to nest sub-categories and order them.
-  listColumns: ['id', 'title', 'handle', 'kind', 'parentId', 'sortOrder', 'heroMediaId', 'curator', 'status', 'startsOn', 'updatedAt'],
+  // The category tree edits straight from list rows, so every field its form shows must be here.
+  // Leaving heading/subtext/seoDescription out made each edit save them back as empty.
+  listColumns: ['id', 'title', 'handle', 'kind', 'parentId', 'sortOrder', 'heroMediaId', 'heading', 'subtext', 'seoDescription', 'isFeatured', 'designerId', 'curator', 'status', 'startsOn', 'endsOn', 'updatedAt'],
   fields: [
     { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Public route key. Unique among live collections.' },
     { key: 'kind', label: 'Kind', kind: 'enum', required: true, options: ['category', 'recipient', 'occasion', 'festival', 'designer', 'edit'] },
