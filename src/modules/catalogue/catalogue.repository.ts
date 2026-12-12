@@ -406,11 +406,18 @@ function productWhere(filters: ProductFilters): SQL {
   }
 
   if (filters.collection) {
+    // A parent collection (Jewellery, Earth & Aroma) also lists the products of
+    // its live sub-collections, not only the ones mapped to it directly.
     parts.push(sql`EXISTS (
+      WITH RECURSIVE tree AS (
+        SELECT c.id FROM collections c
+        WHERE c.handle = ${filters.collection} AND c.status = 'live' AND c.deleted_at IS NULL
+        UNION
+        SELECT ch.id FROM collections ch JOIN tree t ON ch.parent_id = t.id
+        WHERE ch.status = 'live' AND ch.deleted_at IS NULL
+      )
       SELECT 1 FROM product_collections pc
-      JOIN collections c ON c.id = pc.collection_id
-      WHERE pc.product_id = ${products.id} AND c.handle = ${filters.collection}
-        AND c.status = 'live' AND c.deleted_at IS NULL
+      WHERE pc.product_id = ${products.id} AND pc.collection_id IN (SELECT id FROM tree)
     )`);
   }
 
@@ -765,10 +772,16 @@ export async function listTemplatesForProduct(productId: string): Promise<Person
 const parentCollections = alias(collections, 'parent_collection');
 
 const collectionProductCount = sql<number>`(
-  SELECT count(*)::int
+  WITH RECURSIVE tree AS (
+    SELECT ${collections.id} AS id
+    UNION
+    SELECT ch.id FROM collections ch JOIN tree t ON ch.parent_id = t.id
+    WHERE ch.status = 'live' AND ch.deleted_at IS NULL
+  )
+  SELECT count(DISTINCT p.id)::int
   FROM product_collections pc
   JOIN products p ON p.id = pc.product_id
-  WHERE pc.collection_id = ${collections.id}
+  WHERE pc.collection_id IN (SELECT id FROM tree)
     AND p.status = 'active' AND p.deleted_at IS NULL
     AND p.published_at IS NOT NULL AND p.published_at <= now()
 )`;

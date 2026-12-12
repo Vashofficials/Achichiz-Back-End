@@ -357,7 +357,8 @@ const collectionsResource = defineResource({
     createdAt: collections.createdAt,
     updatedAt: collections.updatedAt,
   },
-  listColumns: ['id', 'title', 'handle', 'kind', 'curator', 'status', 'startsOn', 'updatedAt'],
+  // parentId and sortOrder are needed by the category tree to nest sub-categories and order them.
+  listColumns: ['id', 'title', 'handle', 'kind', 'parentId', 'sortOrder', 'heroMediaId', 'curator', 'status', 'startsOn', 'updatedAt'],
   fields: [
     { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Public route key. Unique among live collections.' },
     { key: 'kind', label: 'Kind', kind: 'enum', required: true, options: ['category', 'recipient', 'occasion', 'festival', 'designer', 'edit'] },
