@@ -1,6 +1,13 @@
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { UnauthenticatedError, UnprocessableError } from '../../lib/errors.js';
+import { firebaseAuthEmulatorHost } from '../../config/firebase.js';
+
+/** Google's Identity Toolkit, or the local Auth emulator when one is configured (never in production). */
+function identityToolkitBase(): string {
+  const emulator = firebaseAuthEmulatorHost();
+  return emulator ? `http://${emulator}/identitytoolkit.googleapis.com` : 'https://identitytoolkit.googleapis.com';
+}
 
 /**
  * The Identity Toolkit REST shapes this module relies on.
@@ -25,7 +32,7 @@ export async function signInWithPassword(email: string, password: string): Promi
     throw new Error('FIREBASE_API_KEY is required for password authentication.');
   }
 
-  const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`;
+  const url = `${identityToolkitBase()}/v1/accounts:signInWithPassword?key=${env.FIREBASE_API_KEY}`;
   
   const res = await fetch(url, {
     method: 'POST',
@@ -50,7 +57,7 @@ export async function sendPasswordResetEmail(email: string): Promise<void> {
     throw new Error('FIREBASE_API_KEY is required for sending password reset emails.');
   }
 
-  const url = `https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${env.FIREBASE_API_KEY}`;
+  const url = `${identityToolkitBase()}/v1/accounts:sendOobCode?key=${env.FIREBASE_API_KEY}`;
   
   const res = await fetch(url, {
     method: 'POST',
@@ -70,7 +77,7 @@ export async function confirmPasswordReset(oobCode: string, newPassword: string)
     throw new Error('FIREBASE_API_KEY is required for password resets.');
   }
 
-  const url = `https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=${env.FIREBASE_API_KEY}`;
+  const url = `${identityToolkitBase()}/v1/accounts:resetPassword?key=${env.FIREBASE_API_KEY}`;
   
   const res = await fetch(url, {
     method: 'POST',

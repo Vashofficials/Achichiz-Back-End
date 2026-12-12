@@ -64,6 +64,15 @@ const schema = z.object({
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
   FIREBASE_API_KEY: z.string().optional(),
+  /**
+   * Local QA only: `host:port` of a Firebase Auth emulator. When set, sign-up,
+   * sign-in and token checks go to the emulator instead of Google, so customer
+   * flows can be tested without the real project. Refused when NODE_ENV is
+   * production (see `config/firebase.ts`).
+   */
+  FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
+  /** Project id the emulator runs under; `demo-` ids never reach Google. */
+  FIREBASE_PROJECT_ID: z.string().optional(),
 
   /**
    * Server-side Google Geocoding key, for turning a browser's coordinates into an address.

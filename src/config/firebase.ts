@@ -139,6 +139,22 @@ export function parseServiceAccount(json: string, origin: string): ServiceAccoun
   };
 }
 
+/* -------------------------------------------------------- local emulator */
+
+/**
+ * `host:port` of the Firebase Auth emulator, or null when not configured.
+ * Throws in production: a production API must never trust an emulator, which
+ * accepts any password and mints unsigned tokens.
+ */
+export function firebaseAuthEmulatorHost(): string | null {
+  const host = env.FIREBASE_AUTH_EMULATOR_HOST?.trim();
+  if (!host) return null;
+  if (env.NODE_ENV === 'production') {
+    throw new Error('FIREBASE_AUTH_EMULATOR_HOST is set but NODE_ENV is production. Remove it from production config.');
+  }
+  return host;
+}
+
 /* ------------------------------------------------------------ the lazy app */
 
 let app: App | null = null;
@@ -164,6 +180,16 @@ export function resetFirebaseAppForTests(): void {
  */
 export function getFirebaseApp(): App {
   if (app) return app;
+
+  const emulator = firebaseAuthEmulatorHost();
+  if (emulator) {
+    // The Admin SDK reads FIREBASE_AUTH_EMULATOR_HOST from process.env itself;
+    // the emulator needs a project id and no credential.
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = emulator;
+    const projectId = env.FIREBASE_PROJECT_ID ?? 'demo-achichiz-qa';
+    app = getApps().find((a) => a.name === FIREBASE_APP_NAME) ?? initializeApp({ projectId }, FIREBASE_APP_NAME);
+    return app;
+  }
 
   const cwd = process.cwd();
   const source = resolveCredentialSource(env, existsSync(join(cwd, SERVICE_ACCOUNT_FILENAME)), cwd);
