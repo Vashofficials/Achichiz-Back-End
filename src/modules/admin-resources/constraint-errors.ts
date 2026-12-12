@@ -69,7 +69,7 @@ export function fieldFromConstraint(constraint: string | undefined, table: strin
  * `field` is the CAMELCASE key the client actually sent, so the console can
  * highlight the right input rather than a column name it never rendered.
  */
-const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string }> = {
+const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string; code?: string }> = {
   product_active_needs_hsn: {
     field: 'hsnCode',
     message: 'An active product needs an HSN code. Save it as a draft, or supply hsnCode.',
@@ -97,6 +97,13 @@ const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string 
   coupon_window: {
     field: 'endsAt',
     message: 'endsAt must be later than startsAt.',
+  },
+  // The CHECK on DOMAIN handle (0001_initial.sql) — shared by every handle column.
+  handle_check: {
+    field: 'handle',
+    code: 'invalid_format',
+    message:
+      'A handle is 2–120 characters of lowercase letters, numbers and single hyphens (e.g. eco-desk-gifts). Use "Sync from Title" to generate one.',
   },
   coupons_code_check: {
     field: 'code',
@@ -138,7 +145,7 @@ export function translateConstraintError(err: unknown, table: string): Error | n
         issues: [
           {
             path: known?.field ?? field,
-            code: known ? 'required' : 'invalid_value',
+            code: known ? (known.code ?? 'required') : 'invalid_value',
             message:
               known?.message ??
               `This combination of values is not allowed (${pg.constraint ?? 'check constraint'}).`,
