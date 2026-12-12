@@ -57,13 +57,14 @@ const RULES: Record<LimiterName, Rule> = {
   webhook: { windowMs: 60_000, limit: 600 },
 };
 
-const clientKey = (req: Request, byUser: boolean): string => {
+export const clientKey = (req: Request, byUser: boolean): string => {
   if (byUser && req.auth) {
     return req.auth.kind === 'customer' ? `c:${req.auth.customerId}` : `s:${req.auth.staffId}`;
   }
-  const forwarded = req.headers['x-forwarded-for'];
-  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0];
-  return `ip:${(first ?? req.socket.remoteAddress ?? 'unknown').trim()}`;
+  // req.ip honours app.set('trust proxy', 1): it is the address our own proxy saw.
+  // The first X-Forwarded-For entry is whatever the client typed, so keying on it
+  // let anyone reset every limit (login, OTP, checkout) by changing one header.
+  return `ip:${req.ip ?? req.socket.remoteAddress ?? 'unknown'}`;
 };
 
 const limiters = new Map<LimiterName, RateLimitRequestHandler>();
