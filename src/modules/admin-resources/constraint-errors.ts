@@ -112,6 +112,21 @@ const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string;
 };
 
 /**
+ * Resources whose `handle`-domain column is not called `handle`. Postgres reports a
+ * domain CHECK without a column, so without this the error named a field the form
+ * never rendered ("handle") and staff could not tell which input to fix.
+ */
+const HANDLE_FIELD_BY_RESOURCE: Record<string, { field: string; label: string }> = {
+  'add-ons': { field: 'code', label: 'Code' },
+  'product-variants': { field: 'optionValue', label: 'Option value' },
+  'homepage-cms': { field: 'key', label: 'Section key' },
+  menus: { field: 'key', label: 'Menu key' },
+  blogs: { field: 'slug', label: 'Slug' },
+  occasions: { field: 'slug', label: 'Slug' },
+  integrations: { field: 'key', label: 'Key' },
+};
+
+/**
  * The API error for a database integrity violation, or null when the error is
  * not one and should keep propagating.
  */
@@ -140,6 +155,20 @@ export function translateConstraintError(err: unknown, table: string): Error | n
       });
 
     case CHECK_VIOLATION: {
+      // DOMAIN handle backs several differently named columns; name the one the form shows.
+      if (pg.constraint === 'handle_check' && HANDLE_FIELD_BY_RESOURCE[table]) {
+        const { field: f, label } = HANDLE_FIELD_BY_RESOURCE[table];
+        return new ValidationError(`1 field is invalid.`, {
+          issues: [
+            {
+              path: f,
+              code: 'invalid_format',
+              message: `${label} must be 2–120 characters of lowercase letters, numbers and single hyphens (e.g. eco-desk-gifts).`,
+            },
+          ],
+          context: { constraint: pg.constraint },
+        });
+      }
       const known = CONDITIONAL_REQUIREMENTS[pg.constraint ?? ''];
       return new ValidationError(`1 field is invalid.`, {
         issues: [

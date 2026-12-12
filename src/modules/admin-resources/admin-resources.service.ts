@@ -14,6 +14,7 @@
  *     who has `content:view` only, cannot.
  */
 
+import { randomBytes } from 'node:crypto';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../lib/errors.js';
 import { offsetOf, type ListQuery } from '../../lib/pagination.js';
 import { permissionKey, type Action } from '../../lib/rbac-matrix.js';
@@ -141,6 +142,12 @@ function toDbPatch(descriptor: ResourceDescriptor, body: Record<string, unknown>
     Object.assign(patch, descriptor.baseSet);
   }
 
+  // Segments: the console sends the rule as typed text; the column is jsonb.
+  if (descriptor.slug === 'segments' && typeof patch.rule === 'string') {
+    patch.ruleText = patch.rule;
+    patch.rule = { kind: 'text', expression: patch.rule };
+  }
+
   if (descriptor.slug === 'coupons') {
     if (typeof patch.code === 'string') {
       patch.code = patch.code.toUpperCase().trim();
@@ -180,6 +187,37 @@ function toDbPatch(descriptor: ResourceDescriptor, body: Record<string, unknown>
   }
 
   return patch;
+}
+
+/**
+ * Server-issued values for NOT NULL columns the console never sends.
+ *
+ * Without these, creating a lead, corporate account, quotation or shipping rule
+ * from the console always failed with "lead_no is required." (or similar), a
+ * column the form has no input for. Document numbers are issued here, not typed.
+ */
+async function applyCreateDefaults(descriptor: ResourceDescriptor, patch: Record<string, unknown>): Promise<void> {
+  const shortRef = (prefix: string) => {
+    const d = new Date();
+    const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+    return `${prefix}-${ymd}-${randomBytes(3).toString('hex').toUpperCase()}`;
+  };
+  switch (descriptor.slug) {
+    case 'leads':
+      if (!patch.leadNo) patch.leadNo = shortRef('LEAD');
+      break;
+    case 'corporate-accounts':
+      if (!patch.accountNo) patch.accountNo = shortRef('CORP');
+      break;
+    case 'quotations':
+      if (!patch.quotationNo) patch.quotationNo = await repo.nextQuotationNumber();
+      break;
+    case 'shipping-rules':
+      // Checkout does not evaluate shipping_rules yet (see checkout.pricing.ts), so the
+      // executable DSL has nothing to run against. Keep the typed condition as data.
+      if (patch.conditions === undefined) patch.conditions = { kind: 'text', text: patch.conditionText ?? null };
+      break;
+  }
 }
 
 /* ---------------------------------------------------------------- list */
@@ -277,6 +315,7 @@ export async function createRow(
   }
 
   const patch = toDbPatch(descriptor, body);
+  await applyCreateDefaults(descriptor, patch);
 
   if (descriptor.slug === 'gift-cards') {
     const crypto = await import('crypto');

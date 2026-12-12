@@ -254,3 +254,18 @@ export async function bulkSet(
   `);
   return result.rowCount ?? 0;
 }
+
+/**
+ * Next `QT-00001`-style quotation number from the shared document-number series.
+ * The series row is created on first use, as the order series is.
+ */
+export async function nextQuotationNumber(exec: Executor = db): Promise<string> {
+  await exec.execute(sql`
+    INSERT INTO document_number_series (doc_type, scope_key, prefix, suffix, pad_width, next_value)
+    VALUES ('quotation', '', 'QT-', '', 5, 1)
+    ON CONFLICT (doc_type, scope_key) DO NOTHING`);
+  const result = await exec.execute<{ no: string }>(sql`SELECT next_document_number('quotation', '') AS no`);
+  const no = result.rows[0]?.no;
+  if (!no) throw new Error('next_document_number returned no quotation number');
+  return no;
+}

@@ -683,6 +683,8 @@ const giftCardsResource = defineResource({
   defaultSort: { field: 'issuedAt', direction: 'desc' },
   // No `deleted_at` on this table — a gift card is money, so it is voided, never removed.
   archiveStatus: { column: giftCards.status, value: 'void' },
+  createUnsupported:
+    'Gift cards cannot be issued yet: checkout does not accept gift-card codes, and the code generated here could never be shown to the buyer.',
   bulkActions: [
     { action: 'void', label: 'Void', requires: 'delete', set: { status: 'void' }, destructive: true, description: 'Stops the card being redeemable. The balance ledger is untouched.' },
   ],
@@ -1504,6 +1506,7 @@ const corporateAccountsResource = defineResource({
   primaryKey: corporateAccounts.id,
   columns: {
     id: corporateAccounts.id,
+    accountNo: corporateAccounts.accountNo,
     companyName: corporateAccounts.companyName,
     gstin: corporateAccounts.gstin,
     accountManagerId: corporateAccounts.accountManagerId,
@@ -1551,6 +1554,7 @@ const quotationsResource = defineResource({
   primaryKey: quotations.id,
   columns: {
     id: quotations.id,
+    quotationNo: quotations.quotationNo,
     companyName: quotations.companyName,
     subtotalPaise: quotations.subtotalPaise,
     totalPaise: quotations.totalPaise,
@@ -1703,6 +1707,7 @@ const shippingRulesResource = defineResource({
     id: shippingRules.id,
     name: shippingRules.name,
     priority: shippingRules.priority,
+    conditions: shippingRules.conditions,
     conditionText: shippingRules.conditionText,
     chargeKind: shippingRules.chargeKind,
     chargePaise: shippingRules.chargePaise,
@@ -1828,6 +1833,8 @@ const shipmentsResource = defineResource({
   ],
   sortable: ['shipmentNo', 'etaOn', 'attempts', 'createdAt'],
   defaultSort: { field: 'createdAt', direction: 'desc' },
+  createUnsupported:
+    "Shipments are created from an order's Fulfil action, which assigns the warehouse, courier and AWB. Open the order to ship it.",
   bulkActions: [],
 });
 
