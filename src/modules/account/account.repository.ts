@@ -370,3 +370,27 @@ export async function findInvoiceUrl(
     .limit(1);
   return rows[0]?.url ?? null;
 }
+
+/**
+ * Everything `assertReturnable` needs, read under the order's row lock so two
+ * concurrent return requests cannot both claim the last returnable unit.
+ */
+export async function loadReturnableOrder(
+  orderId: string,
+  tx: Tx,
+): Promise<{ status: string; lines: { id: string; variantId: string | null; quantity: number; claimedQty: number }[] } | null> {
+  const locked = await tx.execute(sql`SELECT status FROM orders WHERE id = ${orderId} FOR UPDATE`);
+  const status = (locked as unknown as { rows: { status: string }[] }).rows[0]?.status;
+  if (!status) return null;
+  const res = await tx.execute(sql`
+    SELECT ol.id,
+           ol.variant_id AS "variantId",
+           ol.quantity::int AS quantity,
+           (coalesce((SELECT sum(rl.quantity) FROM return_lines rl JOIN returns r ON r.id = rl.return_id
+                       WHERE rl.order_line_id = ol.id AND r.status <> 'rejected'), 0)
+            + coalesce((SELECT sum(x.quantity) FROM exchanges x
+                         WHERE x.order_line_id = ol.id AND x.status <> 'rejected'), 0))::int AS "claimedQty"
+      FROM order_lines ol
+     WHERE ol.order_id = ${orderId}`);
+  return { status, lines: (res as unknown as { rows: { id: string; variantId: string | null; quantity: number; claimedQty: number }[] }).rows };
+}

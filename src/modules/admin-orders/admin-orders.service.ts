@@ -374,6 +374,7 @@ export async function getOrder(orderId: string, auth: StaffAuth): Promise<AdminO
       isExport: o.isExport,
     },
     money: {
+      merchandisePaise: o.subtotalPaise + o.couponDiscountPaise + o.autoDiscountPaise + o.loyaltyDiscountPaise,
       subtotalPaise: o.subtotalPaise,
       couponDiscountPaise: o.couponDiscountPaise,
       autoDiscountPaise: o.autoDiscountPaise,
@@ -523,6 +524,7 @@ export async function transitionOrder(
 
     if (input.status === 'shipped') {
       await ensureShipment(tx, order, input.courierId, input.awb);
+      await repo.consumeReservations(tx, { id: order.id, orderNo: order.orderNo }, auth.staffId);
     }
 
     await repo.insertTimelineEvent(tx, {

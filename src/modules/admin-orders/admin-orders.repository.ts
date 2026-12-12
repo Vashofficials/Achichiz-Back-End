@@ -407,3 +407,65 @@ export async function assignShipmentCourier(
 /** AWB search on the list screen, as an EXISTS rather than a join that fans rows out. */
 export const awbMatches = (pattern: string): SQL =>
   sql`EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = ${orders.id} AND s.awb ILIKE ${pattern})`;
+
+/**
+ * Dispatch takes the reserved units out of the warehouse (ACH-P1-011).
+ *
+ * Checkout reserves stock (`reserved_qty` up, `on_hand_qty` unchanged), and
+ * cancellation releases it. Nothing consumed it when the parcel left, so every
+ * shipped order kept its reservation forever and `on_hand_qty` never dropped:
+ * the stock ledger drifted from the shelf by every unit ever sold.
+ *
+ * On `shipped`, each open reservation of the order is closed and the same
+ * quantity leaves both `reserved_qty` and `on_hand_qty` (available is
+ * unchanged — the units were already unavailable), with one `outbound`
+ * movement per inventory level referencing the order. Levels are locked in id
+ * order, the protocol checkout and `releaseReservations` use. Idempotent: a
+ * second call finds no open reservation and does nothing.
+ */
+export async function consumeReservations(
+  tx: Tx,
+  order: { id: string; orderNo: string },
+  actorStaffId: string | null,
+): Promise<number> {
+  const held = await tx
+    .select({ inventoryLevelId: inventoryReservations.inventoryLevelId })
+    .from(inventoryReservations)
+    .where(and(eq(inventoryReservations.orderId, order.id), isNull(inventoryReservations.releasedAt)));
+
+  if (held.length === 0) return 0;
+
+  await tx
+    .select({ id: inventoryLevels.id })
+    .from(inventoryLevels)
+    .where(inArray(inventoryLevels.id, held.map((h) => h.inventoryLevelId)))
+    .orderBy(asc(inventoryLevels.id))
+    .for('update');
+
+  const moved = await tx.execute(sql`
+    WITH consumed AS (
+      UPDATE inventory_reservations
+         SET released_at = now()
+       WHERE order_id = ${order.id} AND released_at IS NULL
+      RETURNING inventory_level_id, quantity
+    ), totals AS (
+      SELECT inventory_level_id, sum(quantity)::int AS qty FROM consumed GROUP BY 1
+    ), levels AS (
+      UPDATE inventory_levels il
+         SET reserved_qty = il.reserved_qty - t.qty,
+             on_hand_qty  = il.on_hand_qty  - t.qty,
+             updated_at   = now()
+        FROM totals t
+       WHERE il.id = t.inventory_level_id
+      RETURNING il.id, il.on_hand_qty, t.qty
+    )
+    INSERT INTO stock_movements
+      (inventory_level_id, movement_type, quantity_delta, balance_after,
+       reference_type, reference_id, reference_label, note, actor_id)
+    SELECT id, 'outbound', -qty, on_hand_qty, 'order', ${order.id}, ${order.orderNo},
+           'Dispatched to customer', ${actorStaffId}
+      FROM levels
+    RETURNING quantity_delta`);
+
+  return (moved as unknown as { rows?: unknown[] }).rows?.length ?? held.length;
+}

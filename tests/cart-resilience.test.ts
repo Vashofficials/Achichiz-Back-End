@@ -115,3 +115,44 @@ describe('Cart Token Resilience Tests', () => {
     expect(res.itemCount).toBe(0);
   });
 });
+
+describe('getCart after checkout (ACH-P2-018)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const convertedCart: cartRepo.CartRow = {
+    id: '22222222-2222-2222-2222-222222222222',
+    anonToken: 'token-of-a-cart-that-became-an-order',
+    customerId: '33333333-3333-3333-3333-333333333333',
+    stage: 'converted',
+    currency: 'INR',
+    couponCode: null,
+    email: null,
+    mobile: null,
+    convertedOrderId: '44444444-4444-4444-4444-444444444444',
+    abandonedAt: null,
+    recoveryState: 'not_sent',
+    recoverySentAt: null,
+    expiresAt: new Date(Date.now() + 86_400_000),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  it('does not serve a converted cart as the live basket (guest token)', async () => {
+    vi.spyOn(cartRepo, 'findCartByToken').mockResolvedValue(convertedCart);
+    const res = await cartService.getCart('token-of-a-cart-that-became-an-order');
+    expect(res.id).toBeNull();
+    expect(res.lines).toHaveLength(0);
+    expect(res.itemCount).toBe(0);
+  });
+
+  it("falls back to the signed-in customer's open cart, never the converted one", async () => {
+    vi.spyOn(cartRepo, 'findCartByToken').mockResolvedValue(convertedCart);
+    const open = vi.spyOn(cartRepo, 'findOpenCartByCustomer').mockResolvedValue(null);
+    const res = await cartService.getCart('token-of-a-cart-that-became-an-order', convertedCart.customerId);
+    expect(open).toHaveBeenCalledWith(convertedCart.customerId);
+    expect(res.id).toBeNull();
+    expect(res.lines).toHaveLength(0);
+  });
+});

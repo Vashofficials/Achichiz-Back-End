@@ -16,7 +16,7 @@
  * turns the profile form into a way to mint a verified address.
  */
 
-import { ConflictError, NotFoundError, UnauthenticatedError } from '../../lib/errors.js';
+import { ConflictError, NotFoundError, UnauthenticatedError, UnprocessableError } from '../../lib/errors.js';
 import { pageMeta, type PageMeta } from '../../lib/http.js';
 import { offsetOf } from '../../lib/pagination.js';
 import { db } from '../../config/db.js';
@@ -170,6 +170,7 @@ export async function removeWishlistItem(customerId: string, productId: string):
 /* ----------------------------------------------------------- returns & exchanges */
 
 import type { ReturnRequest, ExchangeRequest, ReturnResponse, ExchangeResponse } from './account.schemas.js';
+import { assertReturnable } from './account.returns.js';
 
 export async function createReturn(
   customerId: string,
@@ -181,6 +182,10 @@ export async function createReturn(
   if (!owned) throw new NotFoundError('Order', orderId);
 
   return db.transaction(async (tx) => {
+    const returnable = await repo.loadReturnableOrder(orderId, tx);
+    if (!returnable) throw new NotFoundError('Order', orderId);
+    assertReturnable(returnable, returnable.lines, data.lines);
+
     const returnNo = await repo.nextReturnNumber(tx);
 
     const id = await repo.createReturn(
@@ -218,6 +223,14 @@ export async function createExchange(
   if (!owned) throw new NotFoundError('Order', orderId);
 
   return db.transaction(async (tx) => {
+    const returnable = await repo.loadReturnableOrder(orderId, tx);
+    if (!returnable) throw new NotFoundError('Order', orderId);
+    assertReturnable(returnable, returnable.lines, [{ orderLineId: data.orderLineId, quantity: data.quantity }]);
+    const line = returnable.lines.find((l) => l.id === data.orderLineId);
+    if (line?.variantId && line.variantId !== data.fromVariantId) {
+      throw new UnprocessableError('The item being exchanged does not match the order line.', 'exchange_variant_mismatch');
+    }
+
     const exchangeNo = await repo.nextExchangeNumber(tx);
 
     const id = await repo.createExchange(
