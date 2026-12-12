@@ -15,7 +15,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../../lib/errors.js';
+import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { offsetOf, type ListQuery } from '../../lib/pagination.js';
 import { permissionKey, type Action } from '../../lib/rbac-matrix.js';
 import * as repo from './admin-resources.repository.js';
@@ -106,7 +106,18 @@ function normalizeStateCode(value: unknown): unknown {
   if (!trimmed) return null;
   if (/^\d{2}$/.test(trimmed)) return trimmed;
   const upper = trimmed.toUpperCase();
-  return STATE_CODE_MAP[upper] ?? trimmed;
+  const mapped = STATE_CODE_MAP[upper];
+  if (mapped) return mapped;
+  // Unknown names used to reach a char(2) column and surface as a 500.
+  throw new ValidationError('1 field is invalid.', {
+    issues: [
+      {
+        path: 'stateCode',
+        code: 'invalid_value',
+        message: 'Use the two-digit GST state code (for example 09 for Uttar Pradesh) or the state name.',
+      },
+    ],
+  });
 }
 
 /**

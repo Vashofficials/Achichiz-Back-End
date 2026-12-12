@@ -24,6 +24,7 @@ const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
 const NOT_NULL_VIOLATION = '23502';
+const STRING_TOO_LONG = '22001';
 
 type PgError = { code?: string; constraint?: string; column?: string; detail?: string };
 
@@ -188,6 +189,11 @@ export function translateConstraintError(err: unknown, table: string): Error | n
       return new ValidationError(`1 field is invalid.`, {
         issues: [{ path: field, code: 'required', message: `${field} is required.` }],
         context: { column: pg.column },
+      });
+
+    case STRING_TOO_LONG:
+      return new ValidationError(`1 field is invalid.`, {
+        issues: [{ path: pg.column ?? 'body', code: 'too_big', message: 'A value is longer than this field allows.' }],
       });
 
     default:
