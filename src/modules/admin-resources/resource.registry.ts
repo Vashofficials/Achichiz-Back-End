@@ -96,7 +96,7 @@ import {
 } from './enrich.content.js';
 import { enrichLeads } from './enrich.leads.js';
 import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import type { FilterSpec, ResourceDescriptor } from './resource.types.js';
 
@@ -221,8 +221,27 @@ const productsResource = defineResource({
   defaultSort: { field: 'updatedAt', direction: 'desc' },
   defaultPerPage: 12,
   softDeleteColumn: products.deletedAt,
-  afterSave: async (productId: string, body: Record<string, unknown>) => {
+  afterSave: async (productId: string, body: Record<string, unknown>, previous?: Record<string, unknown>) => {
     const collId = typeof body.primaryCollectionId === 'string' ? body.primaryCollectionId.trim() : null;
+    const prevId = typeof previous?.primaryCollectionId === 'string' ? previous.primaryCollectionId : null;
+    if (collId && prevId && prevId !== collId) {
+      // The category changed: drop the links this hook wrote for the old
+      // primary category and its parent, keeping any the new one still needs.
+      // Without this the product kept showing under the old category.
+      const newParent = (
+        await db.select({ parentId: collections.parentId }).from(collections).where(eq(collections.id, collId)).limit(1)
+      )[0]?.parentId;
+      const oldParent = (
+        await db.select({ parentId: collections.parentId }).from(collections).where(eq(collections.id, prevId)).limit(1)
+      )[0]?.parentId;
+      const keep = new Set([collId, newParent].filter(Boolean));
+      const stale = [prevId, oldParent].filter((c): c is string => !!c && !keep.has(c));
+      if (stale.length) {
+        await db
+          .delete(productCollections)
+          .where(and(eq(productCollections.productId, productId), inArray(productCollections.collectionId, stale)));
+      }
+    }
     if (collId) {
       await db
         .insert(productCollections)

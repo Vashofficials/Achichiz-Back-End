@@ -181,7 +181,12 @@ export type ResourceDescriptor = {
    * (like arrays) that the client passes in the raw JSON body, but which the
    * generic engine dropped because they aren't table columns.
    */
-  afterSave?: (id: string, body: Record<string, unknown>) => Promise<void>;
+  afterSave?: (
+    id: string,
+    body: Record<string, unknown>,
+    /** The row as it was before an update; undefined on create. */
+    previous?: Record<string, unknown>,
+  ) => Promise<void>;
   /** Default projection for the list screen. */
   listColumns: readonly string[];
   /** Default projection for the detail screen. Defaults to every column. */

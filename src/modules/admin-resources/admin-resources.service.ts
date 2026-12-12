@@ -306,9 +306,14 @@ export async function updateRow(
   if (Object.keys(patch).length === 0) {
     throw new BadRequestError('Nothing to change — no writable field was supplied.');
   }
+  // Hooks that derive side-tables from a column need the value being replaced
+  // (e.g. product category links), so capture it before the write.
+  const previous = descriptor.afterSave
+    ? await readRow(descriptor, id, undefined).catch(() => undefined)
+    : undefined;
   const changed = await repo.updateRow(descriptor, id, patch);
   if (!changed) throw new NotFoundError(descriptor.name.singular, id);
-  if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  if (descriptor.afterSave) await descriptor.afterSave(id, body, previous);
   return readRow(descriptor, id, undefined);
 }
 
