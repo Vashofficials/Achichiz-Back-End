@@ -568,7 +568,13 @@ export async function adjust(
   const actor = actorOf(auth);
 
   return db.transaction(async (tx) => {
-    const levelId = await repo.findLevelId(item, body.warehouseId, tx);
+    let levelId = await repo.findLevelId(item, body.warehouseId, tx);
+    // A positive adjustment is how staff give a new SKU its opening stock: create
+    // the stock row (reorder point 0) in this transaction; the movement written
+    // below is its history. Deductions still need an existing row.
+    if (!levelId && body.quantityDelta > 0) {
+      levelId = await repo.createLevel(item, body.warehouseId, tx);
+    }
     if (!levelId) {
       throw new UnprocessableError(
         `${item.sku} is not stocked at ${warehouse.code}. Create the inventory level before adjusting it — ` +

@@ -372,6 +372,22 @@ export const itemIs = (item: ResolvedItem): SQL => {
   return eq(inventoryLevels.packagingId, item.id);
 };
 
+/** Creates an empty stock row for an item at a warehouse (idempotent) and returns its id. */
+export async function createLevel(item: ResolvedItem, warehouseId: string, tx: Tx): Promise<string | null> {
+  await tx
+    .insert(inventoryLevels)
+    .values({
+      warehouseId,
+      variantId: item.kind === 'variant' ? item.id : null,
+      hamperItemId: item.kind === 'hamper_item' ? item.id : null,
+      packagingId: item.kind === 'packaging' ? item.id : null,
+      onHandQty: 0,
+      reservedQty: 0,
+    })
+    .onConflictDoNothing();
+  return findLevelId(item, warehouseId, tx);
+}
+
 export async function findLevelsForItem(
   item: ResolvedItem,
   warehouseId: string | undefined,
