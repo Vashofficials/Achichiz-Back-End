@@ -71,6 +71,20 @@ export function fieldFromConstraint(constraint: string | undefined, table: strin
  * highlight the right input rather than a column name it never rendered.
  */
 const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string; code?: string }> = {
+  quotation_lead_or_account: {
+    field: 'accountId',
+    message: 'Choose the corporate account or the lead this quotation is for.',
+  },
+  personalisation_templates_char_limit_check: {
+    field: 'charLimit',
+    code: 'too_small',
+    message: 'Leave the character limit empty for no limit, or enter a number above 0.',
+  },
+  corporate_leads_employee_count_check: {
+    field: 'employeeCount',
+    code: 'too_small',
+    message: 'Leave employee count empty, or enter a number above 0.',
+  },
   product_active_needs_hsn: {
     field: 'hsnCode',
     message: 'An active product needs an HSN code. Save it as a draft, or supply hsnCode.',
