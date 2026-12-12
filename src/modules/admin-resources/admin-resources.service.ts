@@ -30,12 +30,14 @@ import {
 } from './resource.filters.js';
 import { RESOURCES } from './resource.registry.js';
 import { invalidateCatalogueCache } from '../catalogue/catalogue.service.js';
+import { invalidateContentCache } from '../content/content.service.js';
 
 /** Resources whose rows feed cached storefront catalogue reads. */
 const STOREFRONT_CACHED_MODULES = new Set<string>(['catalogue', 'inventory']);
 
 async function afterWrite(descriptor: ResourceDescriptor): Promise<void> {
   if (STOREFRONT_CACHED_MODULES.has(descriptor.module)) await invalidateCatalogueCache();
+  if (descriptor.module === 'content') await invalidateContentCache();
 }
 import type { BulkResultResponse, ResourceSchemaResponse } from './admin-resources.schemas.js';
 import type { FieldSpec, ResourceDescriptor, ResourceRow } from './resource.types.js';
