@@ -18,6 +18,13 @@ const schema = z.object({
   // 'silent' is a real pino level (log nothing) — the test suite relies on it.
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  /**
+   * Express 'trust proxy'. A hop count (default 1: our own load balancer) or a
+   * comma-separated list of proxy addresses/CIDRs. Rate limits key on req.ip,
+   * so the storefront and admin servers, which call this API for shoppers and
+   * staff, must be listed here or everyone behind them shares one limit.
+   */
+  TRUST_PROXY: z.string().default('1'),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_POOL_MAX: z.coerce.number().int().positive().max(100).default(10),

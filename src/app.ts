@@ -48,7 +48,9 @@ export function createApp(): Express {
 
   // Behind Netlify/Cloudflare/nginx. Without this, req.ip is the proxy and every
   // rate limit becomes global.
-  app.set('trust proxy', 1);
+  // TRUST_PROXY: a hop count, or the list of our own proxies (load balancer,
+  // storefront and admin servers) so req.ip is the real shopper or staff member.
+  app.set('trust proxy', /^\d+$/.test(env.TRUST_PROXY) ? Number(env.TRUST_PROXY) : env.TRUST_PROXY.split(',').map((s) => s.trim()));
   app.disable('x-powered-by');
 
   app.use(requestContextMiddleware);
