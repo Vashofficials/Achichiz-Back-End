@@ -288,7 +288,9 @@ const productVariantsResource = defineResource({
     createdAt: productVariants.createdAt,
     updatedAt: productVariants.updatedAt,
   },
-  listColumns: ['id', 'sku', 'productId', 'optionLabel', 'pricePaise', 'weightGrams', 'barcode', 'status', 'updatedAt'],
+  // The variants editor edits straight from list rows: every field its dialog shows must be here,
+  // or a save writes it back empty (MRP/compare-at and option value were being erased).
+  listColumns: ['id', 'sku', 'productId', 'optionLabel', 'optionValue', 'pricePaise', 'compareAtPaise', 'costPaise', 'weightGrams', 'lengthMm', 'widthMm', 'heightMm', 'barcode', 'isDefault', 'position', 'status', 'updatedAt'],
   // Adds productTitle / productHandle / availableStock / reservedStock. See the
   // module for why these are not `columns`.
   enrich: enrichProductVariants,
@@ -697,7 +699,8 @@ const bannersResource = defineResource({
     createdAt: banners.createdAt,
     updatedAt: banners.updatedAt,
   },
-  listColumns: ['id', 'title', 'placement', 'device', 'startsAt', 'endsAt', 'position', 'status'],
+  // The banners screen edits from list rows; every field it saves must come back here.
+  listColumns: ['id', 'title', 'subtitle', 'ctaLabel', 'placement', 'device', 'mediaId', 'mobileMediaId', 'linkUrl', 'collectionId', 'startsAt', 'endsAt', 'position', 'status'],
   fields: [
     { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
     { key: 'subtitle', label: 'Subtitle', kind: 'text', required: false, max: 300 },
@@ -2126,7 +2129,8 @@ const homepageCmsResource = defineResource({
     createdAt: cmsSections.createdAt,
     updatedAt: cmsSections.updatedAt,
   },
-  listColumns: ['title', 'layout', 'position', 'isVisible'],
+  // Section header edits merge into `settings` from the list row, so settings must be returned.
+  listColumns: ['id', 'key', 'title', 'layout', 'position', 'isVisible', 'settings'],
   fields: [
     { key: 'key', label: 'Section Key', kind: 'text', required: true, max: 120 },
     { key: 'title', label: 'Section Title', kind: 'text', required: true, max: 120 },
