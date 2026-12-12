@@ -89,6 +89,8 @@ export const publishedField: z.ZodType = z.object({
     .nullable()
     .describe('`kind: reference` — where the picker looks.'),
   unit: z.string().nullable().describe('`paise`, `basis_points`, `grams`, `millimetres`, `days`.'),
+  min: z.number().nullable().describe('Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit.'),
+  max: z.number().nullable().describe('Inclusive maximum for numeric kinds.'),
   help: z.string().nullable().describe('Help text under the input.'),
   of: z.unknown().nullable().describe('`kind: array` — the element spec, same shape as this one.'),
   fields: z.array(z.unknown()).nullable().describe('`kind: object` — the nested specs.'),

@@ -111,6 +111,9 @@ export type PublishedFieldSpec = {
   options: readonly string[] | null;
   reference: { resource: string; labelField: string } | null;
   unit: string | null;
+  /** Inclusive bounds for numeric kinds; null when unbounded or not numeric. */
+  min: number | null;
+  max: number | null;
   help: string | null;
   of: PublishedFieldSpec | null;
   fields: readonly PublishedFieldSpec[] | null;
@@ -126,6 +129,8 @@ export function publishField(field: FieldSpec): PublishedFieldSpec {
     options: field.options ?? null,
     reference: field.reference ?? null,
     unit: field.unit ?? null,
+    min: 'min' in field && typeof field.min === 'number' ? field.min : null,
+    max: 'max' in field && typeof field.max === 'number' ? field.max : null,
     help: field.help ?? null,
     of: field.of ? publishField(field.of) : null,
     fields: field.fields ? field.fields.map(publishField) : null,
