@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import { returns, returnLines, orders, customers, orderLines } from '../../db/schema/index.js';
 import { NotFoundError, UnprocessableError } from '../../lib/errors.js';
+import { formatInr } from '../../lib/money.js';
 import * as payments from '../payments/payments.service.js';
 
 export async function listReturns(params: {
@@ -185,7 +186,7 @@ export async function refundReturn(returnId: string, refundPaise: number) {
 
     if (refundPaise > maxRefundablePaise) {
       throw new UnprocessableError(
-        `Refund amount ${refundPaise} paise exceeds the maximum allowable refund of ${maxRefundablePaise} paise for the returned items.`,
+        `Refund amount ${formatInr(refundPaise)} exceeds the maximum allowable refund of ${formatInr(maxRefundablePaise)} for the returned items.`,
         'refund_exceeds_max',
       );
     }
@@ -199,7 +200,7 @@ export async function refundReturn(returnId: string, refundPaise: number) {
     const maxRefundable = order ? Math.max(order.amountPaidPaise, order.totalPaise) : 0;
     if (maxRefundable > 0 && refundPaise > maxRefundable) {
       throw new UnprocessableError(
-        `Refund amount ${refundPaise} paise exceeds the order total of ${maxRefundable} paise.`,
+        `Refund amount ${formatInr(refundPaise)} exceeds the order total of ${formatInr(maxRefundable)}.`,
         'refund_exceeds_max',
       );
     }
