@@ -249,9 +249,12 @@ export async function rejectReturn(returnId: string, reasonNote: string) {
     );
   }
 
+  // `reason_note` holds the customer's own words; replacing it lost them. The
+  // staff reason is appended under a label until returns get a staff-note column.
+  const staffNote = `Rejected by Achichiz: ${reasonNote}`;
   const [ret] = await db.update(returns).set({
     status: 'rejected',
-    reasonNote,
+    reasonNote: sql`CASE WHEN ${returns.reasonNote} IS NULL OR ${returns.reasonNote} = '' THEN ${staffNote} ELSE ${returns.reasonNote} || E'\n\n' || ${staffNote} END`,
     resolvedAt: new Date(),
     updatedAt: new Date(),
   }).where(eq(returns.id, returnId)).returning();
