@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { returns, returnLines, orders, customers, orderLines, productVariants } from '../../db/schema/index.js';
+import { returns, returnLines, orders, customers, orderLines } from '../../db/schema/index.js';
 import { NotFoundError, UnprocessableError } from '../../lib/errors.js';
 import * as payments from '../payments/payments.service.js';
 
@@ -27,6 +27,7 @@ export async function listReturns(params: {
     .select({
       id: returns.id,
       returnNo: returns.returnNo,
+      orderId: returns.orderId,
       orderNo: orders.orderNo,
       customerName: customers.fullName,
       reason: returns.reason,
@@ -59,25 +60,35 @@ export async function listReturns(params: {
     const lines = await db
       .select({
         id: returnLines.id,
-        title: productVariants.optionLabel, // placeholder title
-        sku: productVariants.sku,
+        title: orderLines.titleSnapshot,
+        variantLabel: orderLines.variantLabelSnapshot,
+        sku: orderLines.skuSnapshot,
         quantity: returnLines.quantity,
         condition: returnLines.condition,
         refundPaise: returnLines.refundPaise,
+        orderLineQuantity: orderLines.quantity,
+        orderLineGrossPaise: orderLines.grossPaise,
       })
       .from(returnLines)
       .innerJoin(orderLines, eq(returnLines.orderLineId, orderLines.id))
-      .leftJoin(productVariants, eq(orderLines.variantId, productVariants.id))
       .where(eq(returnLines.returnId, ret.id));
 
     return {
       ...ret,
       requestedAt: ret.requestedAt.toISOString(),
       resolvedAt: ret.resolvedAt?.toISOString() ?? null,
-      lines: lines.map(l => ({
+      // The same cap refundReturn enforces, so the console can pre-fill it.
+      maxRefundablePaise: lines.reduce(
+        (sum, l) =>
+          sum +
+          (l.orderLineQuantity > 0
+            ? Math.floor((l.orderLineGrossPaise * l.quantity) / l.orderLineQuantity)
+            : 0),
+        0,
+      ),
+      lines: lines.map(({ orderLineQuantity: _q, orderLineGrossPaise: _g, variantLabel, ...l }) => ({
         ...l,
-        title: l.title ?? 'Unknown',
-        sku: l.sku ?? '',
+        title: variantLabel ? `${l.title} (${variantLabel})` : l.title,
       })),
     };
   }));
@@ -93,14 +104,32 @@ export async function listReturns(params: {
   };
 }
 
+/**
+ * Approve a return request.
+ *
+ * **State guard:** only `requested` returns can be approved. Without it a
+ * rejected or already-refunded return could be flipped back to `approved` and
+ * refunded again. The status condition sits in the UPDATE itself, so two
+ * concurrent approvals cannot both pass a separate read.
+ */
 export async function approveReturn(returnId: string, pickupAwb?: string) {
   const [ret] = await db.update(returns).set({
     status: 'approved',
     pickupAwb,
     updatedAt: new Date(),
-  }).where(eq(returns.id, returnId)).returning();
-  if (!ret) throw new NotFoundError('Return');
-  return ret;
+  }).where(and(eq(returns.id, returnId), eq(returns.status, 'requested'))).returning();
+  if (ret) return ret;
+
+  const [existing] = await db
+    .select({ status: returns.status })
+    .from(returns)
+    .where(eq(returns.id, returnId))
+    .limit(1);
+  if (!existing) throw new NotFoundError('Return');
+  throw new UnprocessableError(
+    `Return is in '${existing.status}' state and cannot be approved. Only 'requested' returns can be approved.`,
+    'return_not_approvable',
+  );
 }
 
 /**

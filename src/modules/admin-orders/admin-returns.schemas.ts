@@ -13,6 +13,7 @@ export const adminReturnLine = z.object({
 export const adminReturnResponse = z.object({
   id: z.string().uuid(),
   returnNo: z.string(),
+  orderId: z.string().uuid().optional(),
   orderNo: z.string(),
   customerName: z.string().nullable(),
   reason: z.enum(RETURN_REASONS),
@@ -25,6 +26,8 @@ export const adminReturnResponse = z.object({
   requestedAt: z.string(),
   resolvedAt: z.string().nullable(),
   lines: z.array(adminReturnLine),
+  /** List only: the most `refund` will accept for this return, in paise. */
+  maxRefundablePaise: z.number().int().optional(),
 });
 
 export const listReturnsQuery = z.object({
