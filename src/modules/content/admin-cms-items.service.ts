@@ -3,7 +3,7 @@
  */
 
 import { NotFoundError } from '../../lib/errors.js';
-import { cache } from '../../config/redis.js';
+import { deleteCacheKeys } from '../../config/redis.js';
 import { logger } from '../../config/logger.js';
 import * as repo from './admin-cms-items.repository.js';
 import type {
@@ -14,10 +14,7 @@ import type {
 
 async function invalidateCmsCache(): Promise<void> {
   try {
-    const keys = await cache.keys('content:v1:sections:*');
-    if (keys.length > 0) {
-      await cache.del(...keys);
-    }
+    await deleteCacheKeys('content:v1:sections:*');
   } catch (err) {
     logger.warn({ err }, 'Failed to invalidate CMS sections cache');
   }

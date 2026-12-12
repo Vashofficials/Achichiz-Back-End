@@ -28,6 +28,14 @@ import {
   parseSortTerms,
 } from './resource.filters.js';
 import { RESOURCES } from './resource.registry.js';
+import { invalidateCatalogueCache } from '../catalogue/catalogue.service.js';
+
+/** Resources whose rows feed cached storefront catalogue reads. */
+const STOREFRONT_CACHED_MODULES = new Set<string>(['catalogue', 'inventory']);
+
+async function afterWrite(descriptor: ResourceDescriptor): Promise<void> {
+  if (STOREFRONT_CACHED_MODULES.has(descriptor.module)) await invalidateCatalogueCache();
+}
 import type { BulkResultResponse, ResourceSchemaResponse } from './admin-resources.schemas.js';
 import type { FieldSpec, ResourceDescriptor, ResourceRow } from './resource.types.js';
 import type { StaffAuth } from '../../lib/openapi/define-route.js';
@@ -286,6 +294,7 @@ export async function createRow(
   }
   const id = await repo.insertRow(descriptor, patch);
   if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  await afterWrite(descriptor);
   return readRow(descriptor, id, undefined);
 }
 
@@ -314,6 +323,7 @@ export async function updateRow(
   const changed = await repo.updateRow(descriptor, id, patch);
   if (!changed) throw new NotFoundError(descriptor.name.singular, id);
   if (descriptor.afterSave) await descriptor.afterSave(id, body, previous);
+  await afterWrite(descriptor);
   return readRow(descriptor, id, undefined);
 }
 
@@ -322,6 +332,7 @@ export async function updateRow(
 export async function deleteRow(descriptor: ResourceDescriptor, id: string): Promise<void> {
   const { deleted } = await repo.removeRow(descriptor, id);
   if (!deleted) throw new NotFoundError(descriptor.name.singular, id);
+  await afterWrite(descriptor);
 }
 
 /* ---------------------------------------------------------------- bulk */
@@ -351,6 +362,7 @@ export async function runBulkAction(
   const matched = await repo.existingIds(descriptor, input.ids);
   const updated = await repo.bulkSet(descriptor, matched, spec.set);
   const matchedSet = new Set(matched);
+  if (updated > 0) await afterWrite(descriptor);
 
   return {
     action: spec.action,

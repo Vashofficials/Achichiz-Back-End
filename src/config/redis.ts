@@ -42,3 +42,24 @@ for (const [name, client] of [
 export async function closeRedis(): Promise<void> {
   await Promise.allSettled([cache.quit(), queueConnection.quit()]);
 }
+
+/**
+ * Deletes every `cache` key matching `pattern` (written WITHOUT the client's
+ * keyPrefix). ioredis applies keyPrefix to commands like GET/SET/DEL but not to
+ * SCAN/KEYS patterns, and SCAN returns keys WITH the prefix — so a naive
+ * `cache.keys('x:*')` matches nothing and `cache.del(...returned)` would
+ * double-prefix. This helper handles both sides. Returns the number deleted.
+ */
+export async function deleteCacheKeys(pattern: string): Promise<number> {
+  const prefix = (cache.options.keyPrefix as string | undefined) ?? '';
+  let cursor = '0';
+  let deleted = 0;
+  do {
+    const [next, keys] = await cache.scan(cursor, 'MATCH', `${prefix}${pattern}`, 'COUNT', 500);
+    cursor = next;
+    if (keys.length > 0) {
+      deleted += await cache.del(...keys.map((k) => (prefix && k.startsWith(prefix) ? k.slice(prefix.length) : k)));
+    }
+  } while (cursor !== '0');
+  return deleted;
+}

@@ -6,7 +6,7 @@
  * by `middleware/error-handler.ts` alone.
  */
 
-import { cache } from '../../config/redis.js';
+import { cache, deleteCacheKeys } from '../../config/redis.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { offsetOf, parseSort } from '../../lib/pagination.js';
@@ -58,6 +58,20 @@ function cacheKey(resource: string, params: Record<string, unknown>): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join('|') : String(v)}`);
   return `${CACHE_PREFIX}:${resource}:${parts.join('&')}`;
+}
+
+/**
+ * Drops every cached catalogue read. Called after staff change catalogue data
+ * so a product moved to draft (or repriced) stops showing on the storefront at
+ * once instead of after DETAIL_TTL_SECONDS. Best-effort: a Redis failure only
+ * means the TTL applies.
+ */
+export async function invalidateCatalogueCache(): Promise<void> {
+  try {
+    await deleteCacheKeys(`${CACHE_PREFIX}:*`);
+  } catch (err) {
+    logger.warn({ err }, 'catalogue cache invalidation failed; entries expire by TTL');
+  }
 }
 
 /**
