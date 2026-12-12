@@ -527,6 +527,13 @@ export async function transitionOrder(
       await repo.consumeReservations(tx, { id: order.id, orderNo: order.orderNo }, auth.staffId);
     }
 
+    // A delivered order was left `unfulfilled`, so reports counted it as open
+    // work and the customer's line items never showed as fulfilled.
+    if (input.status === 'delivered') {
+      await repo.updateOrder(tx, order.id, { fulfilmentStatus: 'fulfilled' });
+      await repo.markLinesFulfilled(tx, order.id);
+    }
+
     await repo.insertTimelineEvent(tx, {
       orderId: order.id,
       eventType: edge.eventType,

@@ -222,12 +222,29 @@ export async function updateOrder(
     priority: string;
     internalNotes: string | null;
     fulfilmentWarehouseId: string | null;
+    fulfilmentStatus: 'unfulfilled' | 'partially_fulfilled' | 'fulfilled' | 'returned';
   }>,
 ): Promise<void> {
   await tx
     .update(orders)
     .set({ ...(patch as Record<string, unknown>), updatedAt: new Date() })
     .where(eq(orders.id, orderId));
+}
+
+/**
+ * Marks every still-open line of a delivered order fulfilled, with its full
+ * quantity. Cancelled or returned lines are left alone.
+ */
+export async function markLinesFulfilled(tx: Tx, orderId: string): Promise<void> {
+  await tx
+    .update(orderLines)
+    .set({ fulfilmentStatus: 'fulfilled', fulfilledQty: sql`${orderLines.quantity}`, updatedAt: new Date() })
+    .where(
+      and(
+        eq(orderLines.orderId, orderId),
+        inArray(orderLines.fulfilmentStatus, ['unfulfilled', 'allocated', 'picked', 'packed']),
+      ),
+    );
 }
 
 export async function insertTimelineEvent(
