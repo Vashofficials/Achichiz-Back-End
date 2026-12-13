@@ -679,14 +679,12 @@ export async function checkServiceability(pincode: string, now = new Date()): Pr
   // If PIN code is not in an explicit local zone, provide Pan-India standard serviceability
   // for all valid 6-digit Indian postal codes with instant city/state resolution.
   if (!row) {
-    const isValidIndianPin = /^[1-9][0-9]{5}$/.test(pincode);
-    if (isValidIndianPin) {
-      const prefix = pincode.slice(0, 2);
-      const stateInfo = PIN_PREFIX_STATE_MAP[prefix] || {
-        stateCode: '09',
-        stateName: 'Uttar Pradesh',
-        city: 'Lucknow',
-      };
+    // Only PIN codes whose two-digit prefix belongs to a postal circle are
+    // treated as real. An unknown prefix (e.g. 999999, or the 9x Army Post
+    // Office range) used to fall back to Lucknow and was offered COD.
+    const prefix = pincode.slice(0, 2);
+    const stateInfo = /^[1-9][0-9]{5}$/.test(pincode) ? PIN_PREFIX_STATE_MAP[prefix] : undefined;
+    if (stateInfo) {
 
       return {
         pincode,

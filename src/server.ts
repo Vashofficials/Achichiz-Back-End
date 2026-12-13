@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { closeDb } from './config/db.js';
 import { closeRedis } from './config/redis.js';
+import { ensureRoleGrants } from './db/seed/ensure-roles.js';
 
 const app = createApp();
 const server = createServer(app);
@@ -13,6 +14,10 @@ server.listen(env.PORT, () => {
     { port: env.PORT, env: env.NODE_ENV, docs: `${env.API_PUBLIC_URL}/docs` },
     'achichiz-api listening',
   );
+  // An unseeded role table locks every staff member out (403 on all admin routes).
+  ensureRoleGrants().catch((err: unknown) => {
+    logger.error({ err }, 'could not verify role grants at boot');
+  });
 });
 
 /**
