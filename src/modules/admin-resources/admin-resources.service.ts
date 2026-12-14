@@ -286,6 +286,7 @@ export async function createRow(
   }
   const id = await repo.insertRow(descriptor, patch);
   if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  if (descriptor.afterChange) await descriptor.afterChange();
   return readRow(descriptor, id, undefined);
 }
 
@@ -309,6 +310,7 @@ export async function updateRow(
   const changed = await repo.updateRow(descriptor, id, patch);
   if (!changed) throw new NotFoundError(descriptor.name.singular, id);
   if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  if (descriptor.afterChange) await descriptor.afterChange();
   return readRow(descriptor, id, undefined);
 }
 
@@ -317,6 +319,7 @@ export async function updateRow(
 export async function deleteRow(descriptor: ResourceDescriptor, id: string): Promise<void> {
   const { deleted } = await repo.removeRow(descriptor, id);
   if (!deleted) throw new NotFoundError(descriptor.name.singular, id);
+  if (descriptor.afterChange) await descriptor.afterChange();
 }
 
 /* ---------------------------------------------------------------- bulk */
@@ -345,6 +348,7 @@ export async function runBulkAction(
 
   const matched = await repo.existingIds(descriptor, input.ids);
   const updated = await repo.bulkSet(descriptor, matched, spec.set);
+  if (updated > 0 && descriptor.afterChange) await descriptor.afterChange();
   const matchedSet = new Set(matched);
 
   return {

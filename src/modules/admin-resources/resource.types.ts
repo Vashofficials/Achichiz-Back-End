@@ -182,6 +182,13 @@ export type ResourceDescriptor = {
    * generic engine dropped because they aren't table columns.
    */
   afterSave?: (id: string, body: Record<string, unknown>) => Promise<void>;
+  /**
+   * Called after ANY successful write — create, update, delete or bulk action.
+   * Use it for side effects that depend on the table as a whole rather than on
+   * one row's body, such as invalidating a public read cache. It must not
+   * throw for a failure the write itself does not care about.
+   */
+  afterChange?: () => Promise<void>;
   /** Default projection for the list screen. */
   listColumns: readonly string[];
   /** Default projection for the detail screen. Defaults to every column. */

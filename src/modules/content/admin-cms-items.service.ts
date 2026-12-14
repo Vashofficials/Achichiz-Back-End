@@ -3,8 +3,7 @@
  */
 
 import { NotFoundError } from '../../lib/errors.js';
-import { cache } from '../../config/redis.js';
-import { logger } from '../../config/logger.js';
+import { invalidateContentCache } from './content.cache.js';
 import * as repo from './admin-cms-items.repository.js';
 import type {
   AdminCmsItemDetail,
@@ -12,16 +11,7 @@ import type {
   UpdateCmsItemBody,
 } from './admin-cms-items.schemas.js';
 
-async function invalidateCmsCache(): Promise<void> {
-  try {
-    const keys = await cache.keys('content:v1:sections:*');
-    if (keys.length > 0) {
-      await cache.del(...keys);
-    }
-  } catch (err) {
-    logger.warn({ err }, 'Failed to invalidate CMS sections cache');
-  }
-}
+const invalidateCmsCache = (): Promise<void> => invalidateContentCache('sections');
 
 async function assertSection(sectionId: string): Promise<void> {
   if (!(await repo.sectionExists(sectionId))) {
