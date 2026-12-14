@@ -96,6 +96,7 @@ import {
 } from './enrich.content.js';
 import { enrichLeads } from './enrich.leads.js';
 import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
+import { invalidateContentCache } from '../content/content.cache.js';
 import { eq } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import type { FilterSpec, ResourceDescriptor } from './resource.types.js';
@@ -725,6 +726,8 @@ const bannersResource = defineResource({
   // No `deleted_at` column: a banner is retired by status, and `banner_stats_daily`
   // keeps a foreign key to it either way.
   archiveStatus: { column: banners.status, value: 'expired' },
+  // The storefront hero slider reads `/v1/banners`, which is cached.
+  afterChange: () => invalidateContentCache('banners'),
   bulkActions: [
     { action: 'publish', label: 'Make live', requires: 'edit', set: { status: 'live' } },
     { action: 'expire', label: 'Expire', requires: 'delete', set: { status: 'expired' }, destructive: true },
@@ -2144,6 +2147,8 @@ const homepageCmsResource = defineResource({
     { action: 'hide', label: 'Hide', requires: 'edit', set: { isVisible: false } },
   ],
   enrich: enrichHomepageCms,
+  // The storefront homepage reads `/v1/cms/sections`, which is cached for 5 min.
+  afterChange: () => invalidateContentCache('sections'),
 });
 
 const occasionPagesResource = defineResource({
