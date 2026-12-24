@@ -184,6 +184,19 @@ export const atOrBelowReorderPoint = (): SQL =>
   sql`(${inventoryLevels.onHandQty} - ${inventoryLevels.reservedQty} + ${inventoryLevels.incomingQty}) <= ${inventoryLevels.reorderPoint}
       AND ${inventoryLevels.reorderPoint} > 0`;
 
+/**
+ * The stocked item still exists. Deletes are soft and leave the level row behind,
+ * so without this the console lists stock for products nobody can open — and,
+ * where a re-created product reuses the SKU, lists the wrong one of the two.
+ *
+ * A NULL joined id means "this level is not that kind", which passes.
+ */
+export const itemIsLive = (): SQL => sql`(
+  ${productVariants.deletedAt} IS NULL
+  AND ${products.deletedAt} IS NULL
+  AND ${hamperItems.deletedAt} IS NULL
+  AND ${packagingMaterials.deletedAt} IS NULL)`;
+
 export const locationIs = (locationId: string): SQL => sql`inventory_levels.location_id = ${locationId}`;
 
 /* ------------------------------------------------------------------- reads */
@@ -1042,6 +1055,7 @@ export async function dashboardTotals(where: SQL | undefined, exec: Executor = d
     })
     .from(inventoryLevels)
     .leftJoin(productVariants, eq(productVariants.id, inventoryLevels.variantId))
+    .leftJoin(products, eq(products.id, productVariants.productId))
     .leftJoin(hamperItems, eq(hamperItems.id, inventoryLevels.hamperItemId))
     .leftJoin(packagingMaterials, eq(packagingMaterials.id, inventoryLevels.packagingId))
     .where(where);
@@ -1079,6 +1093,7 @@ export async function dashboardByWarehouse(where: SQL | undefined, exec: Executo
     .from(inventoryLevels)
     .innerJoin(warehouses, eq(warehouses.id, inventoryLevels.warehouseId))
     .leftJoin(productVariants, eq(productVariants.id, inventoryLevels.variantId))
+    .leftJoin(products, eq(products.id, productVariants.productId))
     .leftJoin(hamperItems, eq(hamperItems.id, inventoryLevels.hamperItemId))
     .leftJoin(packagingMaterials, eq(packagingMaterials.id, inventoryLevels.packagingId))
     .where(where)

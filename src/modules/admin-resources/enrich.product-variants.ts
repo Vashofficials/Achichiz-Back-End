@@ -11,12 +11,12 @@
  * column.
  *
  * TWO queries per page, whatever the page size — one for the products, one for
- * the inventory totals. Not one per row.
+ * the inventory levels. Not one per row.
  */
 
-import { inArray, sql } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { inventoryLevels, products } from '../../db/schema/index.js';
+import { inventoryLevels, products, warehouses } from '../../db/schema/index.js';
 
 type Row = Record<string, unknown>;
 
@@ -41,27 +41,31 @@ export async function enrichProductVariants(rows: Row[]): Promise<Row[]> {
       ? db
           .select({
             variantId: inventoryLevels.variantId,
-            // `on_hand` is what is physically there; `reserved` is spoken for by
-            // orders that have not shipped. Available is the difference, floored
-            // at zero — an oversell can make it negative in the raw columns and
-            // a negative "available" on a console screen reads as a bug.
-            onHand: sql<number>`coalesce(sum(${inventoryLevels.onHandQty}), 0)::int`,
-            reserved: sql<number>`coalesce(sum(${inventoryLevels.reservedQty}), 0)::int`,
+            warehouseId: inventoryLevels.warehouseId,
+            warehouseName: warehouses.name,
+            onHandQty: inventoryLevels.onHandQty,
+            reservedQty: inventoryLevels.reservedQty,
           })
           .from(inventoryLevels)
+          .innerJoin(warehouses, eq(warehouses.id, inventoryLevels.warehouseId))
           .where(inArray(inventoryLevels.variantId, variantIds))
-          .groupBy(inventoryLevels.variantId)
+          .orderBy(asc(warehouses.code))
       : Promise.resolve([]),
   ]);
 
   const productById = new Map(productRows.map((p) => [p.id, p]));
-  const stockByVariant = new Map(stockRows.map((s) => [s.variantId, s]));
+  const levelsByVariant = new Map<string | null, (typeof stockRows)[number][]>();
+  for (const level of stockRows) {
+    levelsByVariant.set(level.variantId, [...(levelsByVariant.get(level.variantId) ?? []), level]);
+  }
 
   return rows.map((row) => {
     const product = typeof row['productId'] === 'string' ? productById.get(row['productId']) : undefined;
-    const stock = typeof row['id'] === 'string' ? stockByVariant.get(row['id']) : undefined;
-    const onHand = stock?.onHand ?? 0;
-    const reserved = stock?.reserved ?? 0;
+    const levels = (typeof row['id'] === 'string' ? levelsByVariant.get(row['id']) : undefined) ?? [];
+    // `on_hand` is what is physically there; `reserved` is spoken for by orders
+    // that have not shipped. Available is the difference.
+    const onHand = levels.reduce((sum, l) => sum + l.onHandQty, 0);
+    const reserved = levels.reduce((sum, l) => sum + l.reservedQty, 0);
 
     return {
       ...row,
@@ -72,6 +76,8 @@ export async function enrichProductVariants(rows: Row[]): Promise<Row[]> {
       productStatus: product?.status ?? null,
       availableStock: Math.max(0, onHand - reserved),
       reservedStock: reserved,
+      // Per warehouse, because that is what a stock adjustment addresses.
+      stockLevels: levels.map(({ variantId: _variantId, ...level }) => level),
     };
   });
 }
