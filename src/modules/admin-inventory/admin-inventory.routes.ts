@@ -105,6 +105,8 @@ defineRoute(adminInventoryRouter, {
     'which is the single largest difference from the three conflicting stock fields this replaces.\n\n' +
     '`inventory_levels` is polymorphic: a row is a finished `variant`, a loose `hamper_item`, or a ' +
     '`packaging` material. Filter with `?kind=`.\n\n' +
+    'Levels whose product, variant, hamper item or packaging material has been deleted are left out, here and ' +
+    'in the alerts, reorder queue, dashboard and export.\n\n' +
     '`availableQty` is a GENERATED column (`on_hand_qty - reserved_qty`), so it cannot drift from the two ' +
     'numbers beside it. `?state=` filters on it: `out` is nothing sellable, `low` is at or below the ' +
     'reorder point, `in` is above. `?belowReorderPoint=true` is deliberately NOT the same filter — it uses ' +
@@ -216,6 +218,9 @@ defineRoute(adminInventoryRouter, {
     '`movementType` is restricted to the seven types a human may post by hand. Transfer and production ' +
     'types are excluded because each is half of a pair that must move together, and `stock_count` is ' +
     'excluded because §40 says a count posts its variance only through approval.\n\n' +
+    'Send `quantityDelta` for a signed change, or `setOnHandQty` for an exact count. Setting the count an ' +
+    'item already has is a 422 (`no_stock_change`), because the ledger does not record a movement of nothing.\n\n' +
+    'The first adjustment for an item at an active warehouse creates its inventory level.\n\n' +
     'To undo an adjustment, post the opposite one. The ledger is append-only and this endpoint will never ' +
     'edit a movement.\n\n' +
     'Requires an `Idempotency-Key`. A retry with the same key and body replays the stored response; the ' +
@@ -232,7 +237,7 @@ defineRoute(adminInventoryRouter, {
     400: { description: 'Missing or malformed `Idempotency-Key`.' },
     404: { description: 'No such SKU, or no such warehouse.' },
     409: { description: 'That `Idempotency-Key` was used with a different body, or a first attempt is still in flight.' },
-    422: { description: '`insufficient_stock`, or the item is not stocked at that warehouse (`no_inventory_level`).' },
+    422: { description: '`insufficient_stock`, `no_stock_change`, `variant_mismatch`, or the item is not stocked at that warehouse and the warehouse is not active (`no_inventory_level`).' },
   },
   handler: async ({ body, auth, req }) => ok(await inventory.adjust(body, auth, requestIdOf(req))),
 });

@@ -83,6 +83,7 @@ import { enrichCorporateAccounts } from './enrich.corporate-accounts.js';
 import { enrichDeliveryZones } from './enrich.delivery-zones.js';
 import { enrichHamperItems } from './enrich.hamper-items.js';
 import { enrichProductVariants } from './enrich.product-variants.js';
+import { enrichProducts } from './enrich.products.js';
 import {
   enrichAutoDiscounts,
   enrichUpsellRules,
@@ -96,6 +97,7 @@ import {
 } from './enrich.content.js';
 import { enrichLeads } from './enrich.leads.js';
 import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
+import { ensureVariantInventoryLevel } from './hooks.product-variants.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import type { FilterSpec, ResourceDescriptor } from './resource.types.js';
@@ -184,7 +186,9 @@ const productsResource = defineResource({
     createdAt: products.createdAt,
     updatedAt: products.updatedAt,
   },
-  listColumns: ['id', 'title', 'handle', 'kind', 'designerId', 'status', 'isPersonalisable', 'publishedAt', 'updatedAt'],
+  listColumns: ['id', 'title', 'handle', 'kind', 'designerId', 'primaryCollectionId', 'status', 'isPersonalisable', 'publishedAt', 'updatedAt'],
+  // Adds sku / pricePaise / variantCount / stock totals / thumbnail / collection and brand names.
+  enrich: enrichProducts,
   fields: [
     { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'URL slug. Lower case, hyphenated. Unique among live products.' },
     { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
@@ -342,6 +346,7 @@ const productVariantsResource = defineResource({
   sortable: ['sku', 'pricePaise', 'position', 'status', 'createdAt', 'updatedAt'],
   defaultSort: { field: 'sku', direction: 'asc' },
   softDeleteColumn: productVariants.deletedAt,
+  afterSave: ensureVariantInventoryLevel,
   bulkActions: [
     { action: 'activate', label: 'Activate', requires: 'edit', set: { status: 'active' } },
     { action: 'deactivate', label: 'Deactivate', requires: 'edit', set: { status: 'inactive' }, destructive: true },

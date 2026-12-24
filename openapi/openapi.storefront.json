@@ -11,12 +11,12 @@
   },
   "servers": [
     {
-      "url": "https://api.achichiz.com",
-      "description": "Production"
-    },
-    {
       "url": "http://localhost:4000",
       "description": "Local"
+    },
+    {
+      "url": "https://api.achichiz.com",
+      "description": "Production"
     }
   ],
   "tags": [
@@ -16089,6 +16089,12 @@
                           ],
                           "description": "Coupon applied at order time, or null."
                         },
+                        "merchandisePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Item value before order-level discounts, in paise. Show it as the items subtotal; the coupon is subtracted from this."
+                        },
                         "subtotalPaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -16473,6 +16479,7 @@
                         "shippingAddress",
                         "deliverySlot",
                         "couponCode",
+                        "merchandisePaise",
                         "subtotalPaise",
                         "couponDiscountPaise",
                         "shippingPaise",
@@ -16834,6 +16841,12 @@
                           ],
                           "description": "Coupon applied at order time, or null."
                         },
+                        "merchandisePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Item value before order-level discounts, in paise. Show it as the items subtotal; the coupon is subtracted from this."
+                        },
                         "subtotalPaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17218,6 +17231,7 @@
                         "shippingAddress",
                         "deliverySlot",
                         "couponCode",
+                        "merchandisePaise",
                         "subtotalPaise",
                         "couponDiscountPaise",
                         "shippingPaise",
@@ -18179,9 +18193,9 @@
                   },
                   "password": {
                     "type": "string",
-                    "minLength": 10,
+                    "minLength": 6,
                     "maxLength": 256,
-                    "description": "Plaintext password, 10–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest."
+                    "description": "Plaintext password, 6–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest."
                   },
                   "marketingOptIn": {
                     "default": false,
@@ -18368,6 +18382,7 @@
                 "type": "object",
                 "properties": {
                   "emailOrMobile": {
+                    "description": "Email address or mobile number.",
                     "anyOf": [
                       {
                         "type": "string",
@@ -18381,8 +18396,7 @@
                         "pattern": "^[6-9][0-9]{9}$",
                         "description": "Ten-digit Indian mobile number without the country code, e.g. `9820012345`."
                       }
-                    ],
-                    "description": "Email address or mobile number."
+                    ]
                   },
                   "password": {
                     "type": "string",
@@ -18398,7 +18412,6 @@
                   }
                 },
                 "required": [
-                  "emailOrMobile",
                   "password"
                 ]
               }
@@ -19029,9 +19042,9 @@
                   },
                   "password": {
                     "type": "string",
-                    "minLength": 10,
+                    "minLength": 6,
                     "maxLength": 256,
-                    "description": "Plaintext password, 10–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest."
+                    "description": "Plaintext password, 6–256 characters. Hashed with argon2id (m=19456, t=2, p=1) at rest."
                   }
                 },
                 "required": [

@@ -233,12 +233,24 @@ export const inventoryExportQuery = z.object({
 
 export const adjustmentBody = z.object({
   sku: z.string().trim().min(1).max(64).describe('The item to adjust.'),
+  variantId: z
+    .uuid()
+    .optional()
+    .describe('Pins the adjustment to one product variant. A deleted product can share its SKU with a live one, so a screen that already knows the variant should send it: a mismatch with `sku` is a 422, never a write to the wrong item.'),
   warehouseId: z.uuid().describe('Which warehouse’s stock moved. Stock is per item × warehouse; there is no global figure to adjust.'),
   quantityDelta: z
     .number()
     .int()
     .refine((v) => v !== 0, 'quantityDelta must not be zero')
-    .describe('Signed change. Positive adds, negative removes. Never zero — the ledger CHECK rejects a movement of nothing.'),
+    .optional()
+    .describe('Signed change. Positive adds, negative removes. Never zero — the ledger CHECK rejects a movement of nothing. Send this or `setOnHandQty`, not both.'),
+  setOnHandQty: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(1_000_000)
+    .optional()
+    .describe('The exact on-hand count to end at. The change is computed under the row lock, so a sale that lands while the form is open cannot skew the result. Send this or `quantityDelta`, not both.'),
   movementType: z
     .enum(ADJUSTMENT_MOVEMENT_TYPES)
     .default('adjustment')
@@ -256,6 +268,9 @@ export const adjustmentBody = z.object({
     .max(64)
     .optional()
     .describe('Human-readable document number for the ledger screen — `PO-2026-02291`, `ACH104422`.'),
+}).refine((body) => (body.quantityDelta === undefined) !== (body.setOnHandQty === undefined), {
+  message: 'Send exactly one of quantityDelta or setOnHandQty',
+  path: ['quantityDelta'],
 });
 
 export const bulkAdjustBody = z.object({
