@@ -139,6 +139,10 @@ export const orderDetail = orderSummary.extend({
     .describe('The address snapshot. An order is a legal record and its address never mutates.'),
   deliverySlot: z.string().nullable().describe('Requested slot, or null.'),
   couponCode: z.string().nullable().describe('Coupon applied at order time, or null.'),
+  merchandisePaise: z
+    .number()
+    .int()
+    .describe('Item value before order-level discounts, in paise. Show it as the items subtotal; the coupon is subtracted from this.'),
   subtotalPaise: z.number().int().describe('Σ of line gross values, in paise. Already net of the coupon.'),
   couponDiscountPaise: z.number().int().describe('Coupon value in paise. Informational — do not subtract again.'),
   shippingPaise: z.number().int().describe('Shipping charged, in paise.'),

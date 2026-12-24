@@ -30,6 +30,16 @@ describe('Checkout & Pincode Serviceability Invariant Tests', () => {
       expect(result.codEligible).toBe(true);
     });
 
+    it('rejects a 6-digit PIN code whose prefix is not a postal circle (999999)', async () => {
+      vi.spyOn(catalogueRepo, 'findPincode').mockResolvedValue(null);
+
+      const result = await checkServiceability('999999');
+
+      expect(result.serviceable).toBe(false);
+      expect(result.city).toBeNull();
+      expect(result.codEligible).toBe(false);
+    });
+
     it('returns serviceable: false when zone is inactive or marked unserviceable', async () => {
       vi.spyOn(catalogueRepo, 'findPincode').mockResolvedValue({
         pincode: '226024',

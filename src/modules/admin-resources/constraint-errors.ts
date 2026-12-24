@@ -24,6 +24,7 @@ const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
 const NOT_NULL_VIOLATION = '23502';
+const STRING_TOO_LONG = '22001';
 
 type PgError = { code?: string; constraint?: string; column?: string; detail?: string };
 
@@ -69,7 +70,21 @@ export function fieldFromConstraint(constraint: string | undefined, table: strin
  * `field` is the CAMELCASE key the client actually sent, so the console can
  * highlight the right input rather than a column name it never rendered.
  */
-const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string }> = {
+const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string; code?: string }> = {
+  quotation_lead_or_account: {
+    field: 'accountId',
+    message: 'Choose the corporate account or the lead this quotation is for.',
+  },
+  personalisation_templates_char_limit_check: {
+    field: 'charLimit',
+    code: 'too_small',
+    message: 'Leave the character limit empty for no limit, or enter a number above 0.',
+  },
+  corporate_leads_employee_count_check: {
+    field: 'employeeCount',
+    code: 'too_small',
+    message: 'Leave employee count empty, or enter a number above 0.',
+  },
   product_active_needs_hsn: {
     field: 'hsnCode',
     message: 'An active product needs an HSN code. Save it as a draft, or supply hsnCode.',
@@ -98,10 +113,32 @@ const CONDITIONAL_REQUIREMENTS: Record<string, { field: string; message: string 
     field: 'endsAt',
     message: 'endsAt must be later than startsAt.',
   },
+  // The CHECK on DOMAIN handle (0001_initial.sql) — shared by every handle column.
+  handle_check: {
+    field: 'handle',
+    code: 'invalid_format',
+    message:
+      'A handle is 2–120 characters of lowercase letters, numbers and single hyphens (e.g. eco-desk-gifts). Use "Sync from Title" to generate one.',
+  },
   coupons_code_check: {
     field: 'code',
     message: 'A coupon code is 3–32 characters, UPPERCASE, using A–Z, 0–9, hyphen or underscore.',
   },
+};
+
+/**
+ * Resources whose `handle`-domain column is not called `handle`. Postgres reports a
+ * domain CHECK without a column, so without this the error named a field the form
+ * never rendered ("handle") and staff could not tell which input to fix.
+ */
+const HANDLE_FIELD_BY_RESOURCE: Record<string, { field: string; label: string }> = {
+  'add-ons': { field: 'code', label: 'Code' },
+  'product-variants': { field: 'optionValue', label: 'Option value' },
+  'homepage-cms': { field: 'key', label: 'Section key' },
+  menus: { field: 'key', label: 'Menu key' },
+  blogs: { field: 'slug', label: 'Slug' },
+  occasions: { field: 'slug', label: 'Slug' },
+  integrations: { field: 'key', label: 'Key' },
 };
 
 /**
@@ -133,12 +170,26 @@ export function translateConstraintError(err: unknown, table: string): Error | n
       });
 
     case CHECK_VIOLATION: {
+      // DOMAIN handle backs several differently named columns; name the one the form shows.
+      if (pg.constraint === 'handle_check' && HANDLE_FIELD_BY_RESOURCE[table]) {
+        const { field: f, label } = HANDLE_FIELD_BY_RESOURCE[table];
+        return new ValidationError(`1 field is invalid.`, {
+          issues: [
+            {
+              path: f,
+              code: 'invalid_format',
+              message: `${label} must be 2–120 characters of lowercase letters, numbers and single hyphens (e.g. eco-desk-gifts).`,
+            },
+          ],
+          context: { constraint: pg.constraint },
+        });
+      }
       const known = CONDITIONAL_REQUIREMENTS[pg.constraint ?? ''];
       return new ValidationError(`1 field is invalid.`, {
         issues: [
           {
             path: known?.field ?? field,
-            code: known ? 'required' : 'invalid_value',
+            code: known ? (known.code ?? 'required') : 'invalid_value',
             message:
               known?.message ??
               `This combination of values is not allowed (${pg.constraint ?? 'check constraint'}).`,
@@ -152,6 +203,11 @@ export function translateConstraintError(err: unknown, table: string): Error | n
       return new ValidationError(`1 field is invalid.`, {
         issues: [{ path: field, code: 'required', message: `${field} is required.` }],
         context: { column: pg.column },
+      });
+
+    case STRING_TOO_LONG:
+      return new ValidationError(`1 field is invalid.`, {
+        issues: [{ path: pg.column ?? 'body', code: 'too_big', message: 'A value is longer than this field allows.' }],
       });
 
     default:

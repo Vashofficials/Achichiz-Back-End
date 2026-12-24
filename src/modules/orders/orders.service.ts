@@ -18,6 +18,7 @@ import {
   buildTracking,
   canCustomerCancel,
   cancellationTargetFor,
+  toCustomerTimeline,
   trackingStageFor,
 } from './orders.state.js';
 import type { OrderDetailResponse, OrderSummaryResponse, OrderTrackingResponse } from './orders.schemas.js';
@@ -99,6 +100,7 @@ export async function getMyOrder(customerId: string, orderId: string): Promise<O
     },
     deliverySlot: o.deliverySlot,
     couponCode: o.couponCode,
+    merchandisePaise: o.subtotalPaise + o.couponDiscountPaise + o.autoDiscountPaise + o.loyaltyDiscountPaise,
     subtotalPaise: o.subtotalPaise,
     couponDiscountPaise: o.couponDiscountPaise,
     shippingPaise: o.shippingPaise,
@@ -140,14 +142,7 @@ export async function getMyOrder(customerId: string, orderId: string): Promise<O
       })),
       personalisation: personalisationByLine.get(line.id) ?? null,
     })),
-    timeline: timeline.map((event) => ({
-      occurredAt: event.occurredAt.toISOString(),
-      eventType: event.eventType,
-      label: event.label,
-      note: event.note,
-      actorKind: event.actorKind,
-      actorLabel: event.actorLabel,
-    })),
+    timeline: toCustomerTimeline(timeline),
   };
 }
 

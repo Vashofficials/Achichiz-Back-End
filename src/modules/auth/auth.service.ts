@@ -34,6 +34,7 @@ import {
   ConflictError,
   UnauthenticatedError,
   UnprocessableError,
+  UpstreamError,
   ValidationError,
 } from '../../lib/errors.js';
 import { maskEmail } from '../../integrations/ses/index.js';
@@ -222,20 +223,32 @@ export async function signup(
       ...(input.mobile ? { phoneNumber: '+91' + input.mobile } : {}),
     });
   } catch (err) {
-    logger.error({ err, email: input.email }, 'auth.firebase_create_user_failed');
     /*
      * Firebase Admin throws `FirebaseAuthError`, whose `code` and `message` are
-     * the only parts contracted. Narrowing beats `any`: an unexpected shape then
-     * falls through to the generic message instead of reading undefined.
+     * the only parts contracted. Only codes a shopper can act on get their own
+     * message. Anything else (a missing service-account key, a quota) is a
+     * server fault: the shopper sees a generic line and the detail stays in the
+     * log. The raw message used to reach the page, exposing config names and
+     * file paths. The email stays out of the log line (customer data).
      */
     const fb = err as { code?: string; message?: string };
+    logger.error({ code: fb.code, message: fb.message }, 'auth.firebase_create_user_failed');
     if (fb.code === 'auth/email-already-exists') {
-      throw new ConflictError('An account already exists in Firebase for that email address.');
+      throw new ConflictError('An account already exists for that email address. Try signing in instead.');
     }
     if (fb.code === 'auth/phone-number-already-exists') {
-      throw new ConflictError('An account already exists in Firebase for that mobile number.');
+      throw new ConflictError('An account already exists for that mobile number. Try signing in instead.');
     }
-    throw new UnprocessableError('Could not create Firebase account: ' + (fb.message ?? 'unknown error'));
+    if (fb.code === 'auth/invalid-password') {
+      throw new UnprocessableError('Please choose a password of at least 6 characters.');
+    }
+    if (fb.code === 'auth/invalid-email') {
+      throw new UnprocessableError('Please enter a valid email address.');
+    }
+    if (fb.code === 'auth/invalid-phone-number') {
+      throw new UnprocessableError('Please enter a valid 10-digit mobile number.');
+    }
+    throw new UpstreamError('We could not create your account right now. Please try again in a few minutes.');
   }
 
   const customer = await repo.insertCustomer({

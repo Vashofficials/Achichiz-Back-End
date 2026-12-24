@@ -7,7 +7,7 @@
  * `NotFoundError`.
  */
 
-import { cache } from '../../config/redis.js';
+import { cache, deleteCacheKeys } from '../../config/redis.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { offsetOf, parseSort } from '../../lib/pagination.js';
@@ -52,6 +52,19 @@ const LIST_TTL_SECONDS = 300;
 const DETAIL_TTL_SECONDS = 300;
 /** Banners carry a schedule, so they must not outlive their own start time by much. */
 const BANNER_TTL_SECONDS = 60;
+
+/**
+ * Drops every cached content read. Called after a staff write, so an edited FAQ,
+ * policy, testimonial, banner or homepage section shows at once instead of after
+ * the TTL (up to five minutes), when staff assumed the save had failed.
+ */
+export async function invalidateContentCache(): Promise<void> {
+  try {
+    await deleteCacheKeys(`${CACHE_PREFIX}:*`);
+  } catch (err) {
+    logger.warn({ err }, 'content cache invalidation failed; entries expire by TTL');
+  }
+}
 
 function cacheKey(resource: string, params: Record<string, unknown>): string {
   const parts = Object.entries(params)

@@ -18,6 +18,13 @@ const schema = z.object({
   // 'silent' is a real pino level (log nothing) — the test suite relies on it.
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+  /**
+   * Express 'trust proxy'. A hop count (default 1: our own load balancer) or a
+   * comma-separated list of proxy addresses/CIDRs. Rate limits key on req.ip,
+   * so the storefront and admin servers, which call this API for shoppers and
+   * staff, must be listed here or everyone behind them shares one limit.
+   */
+  TRUST_PROXY: z.string().default('1'),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_POOL_MAX: z.coerce.number().int().positive().max(100).default(10),
@@ -64,6 +71,15 @@ const schema = z.object({
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
   FIREBASE_API_KEY: z.string().optional(),
+  /**
+   * Local QA only: `host:port` of a Firebase Auth emulator. When set, sign-up,
+   * sign-in and token checks go to the emulator instead of Google, so customer
+   * flows can be tested without the real project. Refused when NODE_ENV is
+   * production (see `config/firebase.ts`).
+   */
+  FIREBASE_AUTH_EMULATOR_HOST: z.string().optional(),
+  /** Project id the emulator runs under; `demo-` ids never reach Google. */
+  FIREBASE_PROJECT_ID: z.string().optional(),
 
   /**
    * Server-side Google Geocoding key, for turning a browser's coordinates into an address.

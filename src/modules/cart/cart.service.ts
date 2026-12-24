@@ -461,6 +461,11 @@ export async function getCart(token: string | undefined, customerId?: string | n
   let cart: repo.CartRow | null = null;
   if (token) {
     cart = await repo.findCartByToken(token);
+    // A converted cart is an order now (ACH-P2-018). Serving it here kept the
+    // ordered items in the basket after a COD checkout, and "Place order" on it
+    // then failed with cart_already_converted. Fall through to the customer's
+    // live cart, or the empty basket.
+    if (cart?.stage === 'converted') cart = null;
   }
   if (!cart && customerId) {
     cart = await repo.findOpenCartByCustomer(customerId);

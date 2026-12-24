@@ -20,6 +20,7 @@ import { db, type Tx } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError, UnprocessableError } from '../../lib/errors.js';
+import { formatInr } from '../../lib/money.js';
 import * as repo from './payments.repository.js';
 import {
   createGatewayOrder,
@@ -529,7 +530,9 @@ export async function refundOrder(input: {
     const refundable = refundableAfterOpen(locked, openRefundsPaise);
     if (input.amountPaise > refundable) {
       throw new UnprocessableError(
-        `Only ${refundable} paise can still be refunded on this order.`,
+        refundable === 0
+          ? `Nothing can be refunded on this order yet: no payment has been recorded against it.`
+          : `Only ${formatInr(refundable)} can still be refunded on this order.`,
         'refund_exceeds_captured',
         {
           context: {

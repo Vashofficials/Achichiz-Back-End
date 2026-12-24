@@ -90,7 +90,7 @@ describe('admin-returns — refundReturn state guards and refund amount caps', (
       expect(err).toBeInstanceOf(UnprocessableError);
       expect(err.status).toBe(422);
       expect(err.code).toBe('refund_exceeds_max');
-      expect(err.message).toMatch(/exceeds the maximum allowable refund of 9000 paise/);
+      expect(err.message).toMatch(/exceeds the maximum allowable refund of ₹90\.00/);
     }
   });
 
@@ -147,5 +147,48 @@ describe('admin-returns — refundReturn state guards and refund amount caps', (
       reason: 'Return ret-1',
       idempotencyKey: 'return-refund-ret-1',
     });
+  });
+});
+
+describe('admin-returns — approveReturn state guard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const updateReturning = (rows: unknown[]) =>
+    vi.mocked(db.update).mockReturnValue({
+      set: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue(rows) }),
+      }),
+    } as any);
+
+  const selectStatus = (rows: unknown[]) =>
+    vi.mocked(db.select).mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue(rows) }),
+      }),
+    } as any);
+
+  it('approves a requested return', async () => {
+    updateReturning([{ id: 'ret-1', status: 'approved' }]);
+    await expect(service.approveReturn('ret-1')).resolves.toMatchObject({ status: 'approved' });
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  it.each(['rejected', 'refunded', 'approved'])(
+    'refuses to approve a %s return, so it cannot be refunded a second time',
+    async (status) => {
+      updateReturning([]);
+      selectStatus([{ status }]);
+      const err = await service.approveReturn('ret-1').catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(UnprocessableError);
+      expect((err as UnprocessableError).message).toMatch(/cannot be approved/);
+    },
+  );
+
+  it('throws NotFoundError for an unknown return', async () => {
+    updateReturning([]);
+    selectStatus([]);
+    await expect(service.approveReturn('ret-x')).rejects.toThrow(NotFoundError);
   });
 });

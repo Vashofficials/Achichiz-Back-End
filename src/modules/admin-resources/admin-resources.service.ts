@@ -14,7 +14,8 @@
  *     who has `content:view` only, cannot.
  */
 
-import { BadRequestError, ForbiddenError, NotFoundError } from '../../lib/errors.js';
+import { randomBytes } from 'node:crypto';
+import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { offsetOf, type ListQuery } from '../../lib/pagination.js';
 import { permissionKey, type Action } from '../../lib/rbac-matrix.js';
 import * as repo from './admin-resources.repository.js';
@@ -28,6 +29,16 @@ import {
   parseSortTerms,
 } from './resource.filters.js';
 import { RESOURCES } from './resource.registry.js';
+import { invalidateCatalogueCache } from '../catalogue/catalogue.service.js';
+import { invalidateContentCache } from '../content/content.service.js';
+
+/** Resources whose rows feed cached storefront catalogue reads. */
+const STOREFRONT_CACHED_MODULES = new Set<string>(['catalogue', 'inventory']);
+
+async function afterWrite(descriptor: ResourceDescriptor): Promise<void> {
+  if (STOREFRONT_CACHED_MODULES.has(descriptor.module)) await invalidateCatalogueCache();
+  if (descriptor.module === 'content') await invalidateContentCache();
+}
 import type { BulkResultResponse, ResourceSchemaResponse } from './admin-resources.schemas.js';
 import type { FieldSpec, ResourceDescriptor, ResourceRow } from './resource.types.js';
 import type { StaffAuth } from '../../lib/openapi/define-route.js';
@@ -97,7 +108,18 @@ function normalizeStateCode(value: unknown): unknown {
   if (!trimmed) return null;
   if (/^\d{2}$/.test(trimmed)) return trimmed;
   const upper = trimmed.toUpperCase();
-  return STATE_CODE_MAP[upper] ?? trimmed;
+  const mapped = STATE_CODE_MAP[upper];
+  if (mapped) return mapped;
+  // Unknown names used to reach a char(2) column and surface as a 500.
+  throw new ValidationError('1 field is invalid.', {
+    issues: [
+      {
+        path: 'stateCode',
+        code: 'invalid_value',
+        message: 'Use the two-digit GST state code (for example 09 for Uttar Pradesh) or the state name.',
+      },
+    ],
+  });
 }
 
 /**
@@ -131,6 +153,12 @@ function toDbPatch(descriptor: ResourceDescriptor, body: Record<string, unknown>
   
   if (descriptor.baseSet) {
     Object.assign(patch, descriptor.baseSet);
+  }
+
+  // Segments: the console sends the rule as typed text; the column is jsonb.
+  if (descriptor.slug === 'segments' && typeof patch.rule === 'string') {
+    patch.ruleText = patch.rule;
+    patch.rule = { kind: 'text', expression: patch.rule };
   }
 
   if (descriptor.slug === 'coupons') {
@@ -172,6 +200,37 @@ function toDbPatch(descriptor: ResourceDescriptor, body: Record<string, unknown>
   }
 
   return patch;
+}
+
+/**
+ * Server-issued values for NOT NULL columns the console never sends.
+ *
+ * Without these, creating a lead, corporate account, quotation or shipping rule
+ * from the console always failed with "lead_no is required." (or similar), a
+ * column the form has no input for. Document numbers are issued here, not typed.
+ */
+async function applyCreateDefaults(descriptor: ResourceDescriptor, patch: Record<string, unknown>): Promise<void> {
+  const shortRef = (prefix: string) => {
+    const d = new Date();
+    const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+    return `${prefix}-${ymd}-${randomBytes(3).toString('hex').toUpperCase()}`;
+  };
+  switch (descriptor.slug) {
+    case 'leads':
+      if (!patch.leadNo) patch.leadNo = shortRef('LEAD');
+      break;
+    case 'corporate-accounts':
+      if (!patch.accountNo) patch.accountNo = shortRef('CORP');
+      break;
+    case 'quotations':
+      if (!patch.quotationNo) patch.quotationNo = await repo.nextQuotationNumber();
+      break;
+    case 'shipping-rules':
+      // Checkout does not evaluate shipping_rules yet (see checkout.pricing.ts), so the
+      // executable DSL has nothing to run against. Keep the typed condition as data.
+      if (patch.conditions === undefined) patch.conditions = { kind: 'text', text: patch.conditionText ?? null };
+      break;
+  }
 }
 
 /* ---------------------------------------------------------------- list */
@@ -269,6 +328,7 @@ export async function createRow(
   }
 
   const patch = toDbPatch(descriptor, body);
+  await applyCreateDefaults(descriptor, patch);
 
   if (descriptor.slug === 'gift-cards') {
     const crypto = await import('crypto');
@@ -286,6 +346,7 @@ export async function createRow(
   }
   const id = await repo.insertRow(descriptor, patch);
   if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  await afterWrite(descriptor);
   return readRow(descriptor, id, undefined);
 }
 
@@ -306,9 +367,15 @@ export async function updateRow(
   if (Object.keys(patch).length === 0) {
     throw new BadRequestError('Nothing to change — no writable field was supplied.');
   }
+  // Hooks that derive side-tables from a column need the value being replaced
+  // (e.g. product category links), so capture it before the write.
+  const previous = descriptor.afterSave
+    ? await readRow(descriptor, id, undefined).catch(() => undefined)
+    : undefined;
   const changed = await repo.updateRow(descriptor, id, patch);
   if (!changed) throw new NotFoundError(descriptor.name.singular, id);
-  if (descriptor.afterSave) await descriptor.afterSave(id, body);
+  if (descriptor.afterSave) await descriptor.afterSave(id, body, previous);
+  await afterWrite(descriptor);
   return readRow(descriptor, id, undefined);
 }
 
@@ -317,6 +384,7 @@ export async function updateRow(
 export async function deleteRow(descriptor: ResourceDescriptor, id: string): Promise<void> {
   const { deleted } = await repo.removeRow(descriptor, id);
   if (!deleted) throw new NotFoundError(descriptor.name.singular, id);
+  await afterWrite(descriptor);
 }
 
 /* ---------------------------------------------------------------- bulk */
@@ -346,6 +414,7 @@ export async function runBulkAction(
   const matched = await repo.existingIds(descriptor, input.ids);
   const updated = await repo.bulkSet(descriptor, matched, spec.set);
   const matchedSet = new Set(matched);
+  if (updated > 0) await afterWrite(descriptor);
 
   return {
     action: spec.action,

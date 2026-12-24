@@ -2,9 +2,9 @@
  * Derived fields for the collections list.
  */
 
-import { inArray } from 'drizzle-orm';
+import { and, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { collections, designers } from '../../db/schema/index.js';
+import { collections, designers, productCollections, products } from '../../db/schema/index.js';
 
 type Row = Record<string, unknown>;
 
@@ -17,8 +17,9 @@ export async function enrichCollections(rows: Row[]): Promise<Row[]> {
 
   const parentIds = idsIn(rows, 'parentId');
   const designerIds = idsIn(rows, 'designerId');
+  const ids = idsIn(rows, 'id');
 
-  const [parentRows, designerRows] = await Promise.all([
+  const [parentRows, designerRows, countRows] = await Promise.all([
     parentIds.length
       ? db
           .select({ id: collections.id, title: collections.title })
@@ -31,14 +32,32 @@ export async function enrichCollections(rows: Row[]): Promise<Row[]> {
           .from(designers)
           .where(inArray(designers.id, designerIds))
       : Promise.resolve([]),
+    // Products mapped through product_collections, which is what the storefront
+    // lists. primary_collection_id is only a breadcrumb hint and is often empty.
+    ids.length
+      ? db
+          .select({
+            collectionId: productCollections.collectionId,
+            count: sql<number>`count(DISTINCT ${products.id})::int`,
+          })
+          .from(productCollections)
+          .innerJoin(
+            products,
+            and(sql`${products.id} = ${productCollections.productId}`, isNull(products.deletedAt)),
+          )
+          .where(inArray(productCollections.collectionId, ids))
+          .groupBy(productCollections.collectionId)
+      : Promise.resolve([]),
   ]);
 
   const parentById = new Map(parentRows.map((p) => [p.id, p]));
   const designerById = new Map(designerRows.map((d) => [d.id, d]));
+  const countById = new Map(countRows.map((c) => [c.collectionId, c.count]));
 
   return rows.map((row) => {
     const enriched = { ...row };
-    
+    if (typeof row.id === 'string') enriched.productCount = countById.get(row.id) ?? 0;
+
     if (typeof row.parentId === 'string') {
       const parent = parentById.get(row.parentId);
       if (parent) enriched.parentTitle = parent.title;

@@ -185,3 +185,43 @@ export function buildTracking(
     statusNote: OFF_TRACK_STATUSES[order.status] ?? null,
   };
 }
+
+/* ------------------------------------------------------- customer timeline */
+
+/** Events that exist for staff only and are never part of the customer's order history. */
+export const STAFF_ONLY_TIMELINE_EVENTS: ReadonlySet<string> = new Set(['order.note_added']);
+
+export type TimelineEventInput<K extends string = string> = {
+  occurredAt: Date;
+  eventType: string;
+  label: string;
+  note: string | null;
+  actorKind: K;
+  actorLabel: string | null;
+};
+
+/**
+ * The customer's view of the order timeline (ACH-P1-009).
+ *
+ * The admin contract says an internal note is "never shown to the customer" and a
+ * status-change note is "visible to staff, not to the customer"; both were
+ * returned verbatim by `GET /v1/account/orders/{id}` and printed by the
+ * storefront. Staff-only events are dropped, and on staff-authored events the
+ * free-text note and the staff role label are withheld. Customer and system
+ * notes (the customer's own cancellation reason, courier remarks) stay.
+ */
+export function toCustomerTimeline<K extends string>(events: readonly TimelineEventInput<K>[]) {
+  return events
+    .filter((event) => !STAFF_ONLY_TIMELINE_EVENTS.has(event.eventType))
+    .map((event) => {
+      const staff = event.actorKind === 'staff';
+      return {
+        occurredAt: event.occurredAt.toISOString(),
+        eventType: event.eventType,
+        label: event.label,
+        note: staff ? null : event.note,
+        actorKind: event.actorKind,
+        actorLabel: staff ? null : event.actorLabel,
+      };
+    });
+}

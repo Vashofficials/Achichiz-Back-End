@@ -374,6 +374,7 @@ export async function getOrder(orderId: string, auth: StaffAuth): Promise<AdminO
       isExport: o.isExport,
     },
     money: {
+      merchandisePaise: o.subtotalPaise + o.couponDiscountPaise + o.autoDiscountPaise + o.loyaltyDiscountPaise,
       subtotalPaise: o.subtotalPaise,
       couponDiscountPaise: o.couponDiscountPaise,
       autoDiscountPaise: o.autoDiscountPaise,
@@ -523,6 +524,14 @@ export async function transitionOrder(
 
     if (input.status === 'shipped') {
       await ensureShipment(tx, order, input.courierId, input.awb);
+      await repo.consumeReservations(tx, { id: order.id, orderNo: order.orderNo }, auth.staffId);
+    }
+
+    // A delivered order was left `unfulfilled`, so reports counted it as open
+    // work and the customer's line items never showed as fulfilled.
+    if (input.status === 'delivered') {
+      await repo.updateOrder(tx, order.id, { fulfilmentStatus: 'fulfilled' });
+      await repo.markLinesFulfilled(tx, order.id);
     }
 
     await repo.insertTimelineEvent(tx, {

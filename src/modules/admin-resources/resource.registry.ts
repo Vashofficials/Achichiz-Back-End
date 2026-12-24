@@ -98,7 +98,7 @@ import {
 import { enrichLeads } from './enrich.leads.js';
 import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
 import { ensureVariantInventoryLevel } from './hooks.product-variants.js';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import type { FilterSpec, ResourceDescriptor } from './resource.types.js';
 
@@ -225,8 +225,27 @@ const productsResource = defineResource({
   defaultSort: { field: 'updatedAt', direction: 'desc' },
   defaultPerPage: 12,
   softDeleteColumn: products.deletedAt,
-  afterSave: async (productId: string, body: Record<string, unknown>) => {
+  afterSave: async (productId: string, body: Record<string, unknown>, previous?: Record<string, unknown>) => {
     const collId = typeof body.primaryCollectionId === 'string' ? body.primaryCollectionId.trim() : null;
+    const prevId = typeof previous?.primaryCollectionId === 'string' ? previous.primaryCollectionId : null;
+    if (collId && prevId && prevId !== collId) {
+      // The category changed: drop the links this hook wrote for the old
+      // primary category and its parent, keeping any the new one still needs.
+      // Without this the product kept showing under the old category.
+      const newParent = (
+        await db.select({ parentId: collections.parentId }).from(collections).where(eq(collections.id, collId)).limit(1)
+      )[0]?.parentId;
+      const oldParent = (
+        await db.select({ parentId: collections.parentId }).from(collections).where(eq(collections.id, prevId)).limit(1)
+      )[0]?.parentId;
+      const keep = new Set([collId, newParent].filter(Boolean));
+      const stale = [prevId, oldParent].filter((c): c is string => !!c && !keep.has(c));
+      if (stale.length) {
+        await db
+          .delete(productCollections)
+          .where(and(eq(productCollections.productId, productId), inArray(productCollections.collectionId, stale)));
+      }
+    }
     if (collId) {
       await db
         .insert(productCollections)
@@ -292,7 +311,9 @@ const productVariantsResource = defineResource({
     createdAt: productVariants.createdAt,
     updatedAt: productVariants.updatedAt,
   },
-  listColumns: ['id', 'sku', 'productId', 'optionLabel', 'pricePaise', 'weightGrams', 'barcode', 'status', 'updatedAt'],
+  // The variants editor edits straight from list rows: every field its dialog shows must be here,
+  // or a save writes it back empty (MRP/compare-at and option value were being erased).
+  listColumns: ['id', 'sku', 'productId', 'optionLabel', 'optionValue', 'pricePaise', 'compareAtPaise', 'costPaise', 'weightGrams', 'lengthMm', 'widthMm', 'heightMm', 'barcode', 'isDefault', 'position', 'status', 'updatedAt'],
   // Adds productTitle / productHandle / availableStock / reservedStock. See the
   // module for why these are not `columns`.
   enrich: enrichProductVariants,
@@ -362,7 +383,10 @@ const collectionsResource = defineResource({
     createdAt: collections.createdAt,
     updatedAt: collections.updatedAt,
   },
-  listColumns: ['id', 'title', 'handle', 'kind', 'curator', 'status', 'startsOn', 'updatedAt'],
+  // parentId and sortOrder are needed by the category tree to nest sub-categories and order them.
+  // The category tree edits straight from list rows, so every field its form shows must be here.
+  // Leaving heading/subtext/seoDescription out made each edit save them back as empty.
+  listColumns: ['id', 'title', 'handle', 'kind', 'parentId', 'sortOrder', 'heroMediaId', 'heading', 'subtext', 'seoDescription', 'isFeatured', 'designerId', 'curator', 'status', 'startsOn', 'endsOn', 'updatedAt'],
   fields: [
     { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Public route key. Unique among live collections.' },
     { key: 'kind', label: 'Kind', kind: 'enum', required: true, options: ['category', 'recipient', 'occasion', 'festival', 'designer', 'edit'] },
@@ -664,6 +688,8 @@ const giftCardsResource = defineResource({
   defaultSort: { field: 'issuedAt', direction: 'desc' },
   // No `deleted_at` on this table — a gift card is money, so it is voided, never removed.
   archiveStatus: { column: giftCards.status, value: 'void' },
+  createUnsupported:
+    'Gift cards cannot be issued yet: checkout does not accept gift-card codes, and the code generated here could never be shown to the buyer.',
   bulkActions: [
     { action: 'void', label: 'Void', requires: 'delete', set: { status: 'void' }, destructive: true, description: 'Stops the card being redeemable. The balance ledger is untouched.' },
   ],
@@ -699,7 +725,8 @@ const bannersResource = defineResource({
     createdAt: banners.createdAt,
     updatedAt: banners.updatedAt,
   },
-  listColumns: ['id', 'title', 'placement', 'device', 'startsAt', 'endsAt', 'position', 'status'],
+  // The banners screen edits from list rows; every field it saves must come back here.
+  listColumns: ['id', 'title', 'subtitle', 'ctaLabel', 'placement', 'device', 'mediaId', 'mobileMediaId', 'linkUrl', 'collectionId', 'startsAt', 'endsAt', 'position', 'status'],
   fields: [
     { key: 'title', label: 'Title', kind: 'text', required: true, max: 200 },
     { key: 'subtitle', label: 'Subtitle', kind: 'text', required: false, max: 300 },
@@ -1484,6 +1511,7 @@ const corporateAccountsResource = defineResource({
   primaryKey: corporateAccounts.id,
   columns: {
     id: corporateAccounts.id,
+    accountNo: corporateAccounts.accountNo,
     companyName: corporateAccounts.companyName,
     gstin: corporateAccounts.gstin,
     accountManagerId: corporateAccounts.accountManagerId,
@@ -1531,11 +1559,14 @@ const quotationsResource = defineResource({
   primaryKey: quotations.id,
   columns: {
     id: quotations.id,
+    quotationNo: quotations.quotationNo,
     companyName: quotations.companyName,
     subtotalPaise: quotations.subtotalPaise,
     totalPaise: quotations.totalPaise,
     marginBp: quotations.marginBp,
     ownerId: quotations.ownerId,
+    accountId: quotations.accountId,
+    leadId: quotations.leadId,
     validTill: quotations.validTill,
     status: quotations.status,
     createdAt: quotations.createdAt,
@@ -1546,6 +1577,8 @@ const quotationsResource = defineResource({
     { key: 'companyName', label: 'Company', kind: 'text', required: true, max: 120 },
     { key: 'totalPaise', label: 'Value', kind: 'money', required: false, readOnly: true, unit: 'paise' },
     { key: 'marginBp', label: 'Margin', kind: 'percent', required: false, readOnly: true, unit: 'basis_points' },
+    { key: 'accountId', label: 'Corporate account', kind: 'reference', required: false, reference: { resource: 'corporate-accounts', labelField: 'companyName' }, help: 'A quotation needs a corporate account or a lead.' },
+    { key: 'leadId', label: 'Lead', kind: 'reference', required: false, reference: { resource: 'leads', labelField: 'companyName' }, help: 'A quotation needs a corporate account or a lead.' },
     { key: 'ownerId', label: 'Owner', kind: 'reference', required: false, reference: { resource: 'staff', labelField: 'name' } },
     { key: 'validTill', label: 'Valid Till', kind: 'datetime', required: false },
     { key: 'status', label: 'Status', kind: 'enum', required: true, options: ['draft', 'sent', 'awaiting_approval', 'approved', 'rejected', 'converted', 'expired'] },
@@ -1683,6 +1716,7 @@ const shippingRulesResource = defineResource({
     id: shippingRules.id,
     name: shippingRules.name,
     priority: shippingRules.priority,
+    conditions: shippingRules.conditions,
     conditionText: shippingRules.conditionText,
     chargeKind: shippingRules.chargeKind,
     chargePaise: shippingRules.chargePaise,
@@ -1808,6 +1842,8 @@ const shipmentsResource = defineResource({
   ],
   sortable: ['shipmentNo', 'etaOn', 'attempts', 'createdAt'],
   defaultSort: { field: 'createdAt', direction: 'desc' },
+  createUnsupported:
+    "Shipments are created from an order's Fulfil action, which assigns the warehouse, courier and AWB. Open the order to ship it.",
   bulkActions: [],
 });
 
@@ -2128,7 +2164,8 @@ const homepageCmsResource = defineResource({
     createdAt: cmsSections.createdAt,
     updatedAt: cmsSections.updatedAt,
   },
-  listColumns: ['title', 'layout', 'position', 'isVisible'],
+  // Section header edits merge into `settings` from the list row, so settings must be returned.
+  listColumns: ['id', 'key', 'title', 'layout', 'position', 'isVisible', 'settings'],
   fields: [
     { key: 'key', label: 'Section Key', kind: 'text', required: true, max: 120 },
     { key: 'title', label: 'Section Title', kind: 'text', required: true, max: 120 },

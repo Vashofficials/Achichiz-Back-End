@@ -32,6 +32,13 @@ export type OrderListRow = {
   thumbnailUrl: string | null;
 };
 
+/*
+ * [ACH-P2-010] Correlated subqueries reference the OUTER order as "orders"."id", spelled out.
+ * Interpolating ${orders.id} renders a bare "id" in a single-table select, and inside these
+ * subqueries a bare "id" binds to order_lines.id, so every order listed 0 items and no image.
+ */
+const outerOrderId = sql`${sql.identifier('orders')}.${sql.identifier('id')}`;
+
 const itemCountFor = (orderId: unknown): ReturnType<typeof sql<number>> =>
   sql<number>`coalesce((
     SELECT sum(ol.quantity)::int FROM order_lines ol
@@ -58,8 +65,8 @@ export async function listForCustomer(
   const rows = await exec
     .select({
       order: orders,
-      itemCount: itemCountFor(orders.id),
-      thumbnailUrl: thumbnailFor(orders.id),
+      itemCount: itemCountFor(outerOrderId),
+      thumbnailUrl: thumbnailFor(outerOrderId),
     })
     .from(orders)
     .where(where)
@@ -80,8 +87,8 @@ export async function findForCustomer(
   const rows = await exec
     .select({
       order: orders,
-      itemCount: itemCountFor(orders.id),
-      thumbnailUrl: thumbnailFor(orders.id),
+      itemCount: itemCountFor(outerOrderId),
+      thumbnailUrl: thumbnailFor(outerOrderId),
     })
     .from(orders)
     .where(and(eq(orders.id, orderId), eq(orders.customerId, customerId)))
@@ -102,7 +109,7 @@ export async function findForTracking(
   exec: Executor = db,
 ): Promise<{ order: Order; itemCount: number } | null> {
   const rows = await exec
-    .select({ order: orders, itemCount: itemCountFor(orders.id) })
+    .select({ order: orders, itemCount: itemCountFor(outerOrderId) })
     .from(orders)
     .where(
       and(

@@ -16089,6 +16089,12 @@
                           ],
                           "description": "Coupon applied at order time, or null."
                         },
+                        "merchandisePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Item value before order-level discounts, in paise. Show it as the items subtotal; the coupon is subtracted from this."
+                        },
                         "subtotalPaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -16473,6 +16479,7 @@
                         "shippingAddress",
                         "deliverySlot",
                         "couponCode",
+                        "merchandisePaise",
                         "subtotalPaise",
                         "couponDiscountPaise",
                         "shippingPaise",
@@ -16834,6 +16841,12 @@
                           ],
                           "description": "Coupon applied at order time, or null."
                         },
+                        "merchandisePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Item value before order-level discounts, in paise. Show it as the items subtotal; the coupon is subtracted from this."
+                        },
                         "subtotalPaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17218,6 +17231,7 @@
                         "shippingAddress",
                         "deliverySlot",
                         "couponCode",
+                        "merchandisePaise",
                         "subtotalPaise",
                         "couponDiscountPaise",
                         "shippingPaise",

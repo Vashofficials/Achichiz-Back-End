@@ -287,12 +287,14 @@
                 "type": "object",
                 "properties": {
                   "email": {
-                    "default": "vashtechnical@gmail.com",
                     "type": "string",
                     "format": "email",
                     "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                   }
-                }
+                },
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -4968,6 +4970,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -5010,6 +5034,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -6622,6 +6648,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -6664,6 +6712,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -8200,6 +8250,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -8242,6 +8314,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -9680,6 +9754,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -9722,6 +9818,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -11180,6 +11278,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -11222,6 +11342,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -12814,6 +12936,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -12856,6 +13000,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -14325,6 +14471,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -14367,6 +14535,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -15751,6 +15921,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -15793,6 +15985,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -17162,6 +17356,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -17204,6 +17420,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -18539,6 +18757,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -18581,6 +18821,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -20037,6 +20279,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -20079,6 +20343,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -21542,6 +21808,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -21584,6 +21872,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -23033,6 +23323,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -23075,6 +23387,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -24484,6 +24798,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -24526,6 +24862,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -25915,6 +26253,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -25957,6 +26317,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -27284,6 +27646,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -27326,6 +27710,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -28560,6 +28946,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -28602,6 +29010,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -29873,6 +30283,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -29915,6 +30347,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -31249,6 +31683,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -31291,6 +31747,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -32619,6 +33077,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -32661,6 +33141,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -34082,6 +34564,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -34124,6 +34628,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -35503,6 +36009,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -35545,6 +36073,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -36511,6 +37041,32 @@
                     "maxLength": 120,
                     "description": "Company."
                   },
+                  "accountId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Corporate account. A quotation needs a corporate account or a lead."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "leadId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Lead. A quotation needs a corporate account or a lead."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "ownerId": {
                     "anyOf": [
                       {
@@ -36820,6 +37376,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -36862,6 +37440,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -37389,6 +37969,32 @@
                         "type": "string",
                         "maxLength": 120,
                         "description": "Company."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "accountId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Corporate account. A quotation needs a corporate account or a lead."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "leadId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Lead. A quotation needs a corporate account or a lead."
                       },
                       {
                         "type": "null"
@@ -38132,6 +38738,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -38174,6 +38802,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -39596,6 +40226,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -39638,6 +40290,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -41101,6 +41755,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -41143,6 +41819,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -42517,6 +43195,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -42559,6 +43259,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -43972,6 +44674,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -44014,6 +44738,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -45414,6 +46140,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -45456,6 +46204,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -46845,6 +47595,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -46887,6 +47659,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -48281,6 +49055,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -48323,6 +49119,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -49692,6 +50490,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -49734,6 +50554,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -51155,6 +51977,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -51197,6 +52041,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -52545,6 +53391,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -52587,6 +53455,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -53874,6 +54744,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -53916,6 +54808,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -55233,6 +56127,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -55275,6 +56191,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -56631,6 +57549,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -56673,6 +57613,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -58012,6 +58954,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -58054,6 +59018,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -59300,6 +60266,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -59342,6 +60330,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -60542,6 +61532,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -60584,6 +61596,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -61829,6 +62843,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -61871,6 +62907,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -63132,6 +64170,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -63174,6 +64234,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -64082,6 +65144,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -64124,6 +65208,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -65433,6 +66519,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -65475,6 +66583,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -66644,6 +67754,28 @@
                                 ],
                                 "description": "`paise`, `basis_points`, `grams`, `millimetres`, `days`."
                               },
+                              "min": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive minimum for numeric kinds. An optional field with min > 0 means empty = no limit."
+                              },
+                              "max": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Inclusive maximum for numeric kinds."
+                              },
                               "help": {
                                 "anyOf": [
                                   {
@@ -66686,6 +67818,8 @@
                               "options",
                               "reference",
                               "unit",
+                              "min",
+                              "max",
                               "help",
                               "of",
                               "fields"
@@ -101406,6 +102540,12 @@
                         "money": {
                           "type": "object",
                           "properties": {
+                            "merchandisePaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Item value before order-level discounts: subtotal + coupon + automatic + loyalty discounts. Show it as Merchandise above the discounts."
+                            },
                             "subtotalPaise": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -101492,6 +102632,7 @@
                             }
                           },
                           "required": [
+                            "merchandisePaise",
                             "subtotalPaise",
                             "couponDiscountPaise",
                             "autoDiscountPaise",
@@ -102876,6 +104017,12 @@
                         "money": {
                           "type": "object",
                           "properties": {
+                            "merchandisePaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Item value before order-level discounts: subtotal + coupon + automatic + loyalty discounts. Show it as Merchandise above the discounts."
+                            },
                             "subtotalPaise": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -102962,6 +104109,7 @@
                             }
                           },
                           "required": [
+                            "merchandisePaise",
                             "subtotalPaise",
                             "couponDiscountPaise",
                             "autoDiscountPaise",
@@ -104305,6 +105453,12 @@
                         "money": {
                           "type": "object",
                           "properties": {
+                            "merchandisePaise": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Item value before order-level discounts: subtotal + coupon + automatic + loyalty discounts. Show it as Merchandise above the discounts."
+                            },
                             "subtotalPaise": {
                               "type": "integer",
                               "minimum": -9007199254740991,
@@ -104391,6 +105545,7 @@
                             }
                           },
                           "required": [
+                            "merchandisePaise",
                             "subtotalPaise",
                             "couponDiscountPaise",
                             "autoDiscountPaise",
@@ -110494,6 +111649,11 @@
                           "returnNo": {
                             "type": "string"
                           },
+                          "orderId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
                           "orderNo": {
                             "type": "string"
                           },
@@ -110632,6 +111792,11 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "maxRefundablePaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -110786,6 +111951,11 @@
                         "returnNo": {
                           "type": "string"
                         },
+                        "orderId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "orderNo": {
                           "type": "string"
                         },
@@ -110924,6 +112094,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "maxRefundablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -111055,6 +112230,11 @@
                         "returnNo": {
                           "type": "string"
                         },
+                        "orderId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "orderNo": {
                           "type": "string"
                         },
@@ -111193,6 +112373,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "maxRefundablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -111323,6 +112508,11 @@
                         "returnNo": {
                           "type": "string"
                         },
+                        "orderId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "orderNo": {
                           "type": "string"
                         },
@@ -111461,6 +112651,11 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "maxRefundablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [

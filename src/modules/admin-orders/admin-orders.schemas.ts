@@ -252,6 +252,10 @@ export const adminOrderDetail = adminOrderSummary.extend({
     .describe('Tax determination, frozen — the state codes are themselves snapshots.'),
   money: z
     .object({
+      merchandisePaise: z
+        .number()
+        .int()
+        .describe('Item value before order-level discounts: subtotal + coupon + automatic + loyalty discounts. Show it as Merchandise above the discounts.'),
       subtotalPaise: z.number().int().describe('Σ of line gross values.'),
       couponDiscountPaise: z.number().int().describe('Informational rollup — do NOT subtract it again.'),
       autoDiscountPaise: z.number().int().describe('Automatic discounts rollup.'),
