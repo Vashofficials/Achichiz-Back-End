@@ -538,6 +538,16 @@ describe('request bodies', () => {
     expect(adjustmentBody.safeParse({ ...base, quantityDelta: 2.5 }).success).toBe(false);
   });
 
+  it('takes either a signed change or an exact count, never both and never neither', () => {
+    const base = { sku: 'CORK-A5', warehouseId: '9f8b2c1a-7d3e-4f5a-9b6c-2e1d4a7f8c30', reason: 'stocktake' };
+    expect(adjustmentBody.safeParse({ ...base, setOnHandQty: 60 }).success).toBe(true);
+    // Zero is a real count: it is what "out of stock" sends.
+    expect(adjustmentBody.safeParse({ ...base, setOnHandQty: 0 }).success).toBe(true);
+    expect(adjustmentBody.safeParse({ ...base, setOnHandQty: -1 }).success).toBe(false);
+    expect(adjustmentBody.safeParse({ ...base, setOnHandQty: 60, quantityDelta: 10 }).success).toBe(false);
+    expect(adjustmentBody.safeParse(base).success).toBe(false);
+  });
+
   it('requires a stated reason — an adjustment with none is indistinguishable from an error', () => {
     const base = { sku: 'CORK-A5', warehouseId: '9f8b2c1a-7d3e-4f5a-9b6c-2e1d4a7f8c30', quantityDelta: -1 };
     expect(adjustmentBody.safeParse(base).success).toBe(false);
@@ -620,8 +630,8 @@ describe('list query compilation', () => {
     expect(inventoryListQuery.safeParse({ belowReorderPoint: 'yes' }).success).toBe(false);
   });
 
-  it('builds no WHERE at all for an unfiltered page', () => {
-    expect(buildInventoryWhere(inventoryListQuery.parse({}))).toBeUndefined();
+  it('still excludes deleted items on an unfiltered page', () => {
+    expect(buildInventoryWhere(inventoryListQuery.parse({}))).toBeDefined();
   });
 
   it('builds a WHERE for every filter it accepts', () => {

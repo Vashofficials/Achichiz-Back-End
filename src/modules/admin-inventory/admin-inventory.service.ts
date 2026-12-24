@@ -231,6 +231,7 @@ const LEVEL_SORT_FIELDS = [
 /** Exported for the test: the whole WHERE is buildable without a database. */
 export function buildInventoryWhere(query: InventoryListQuery): SQL | undefined {
   const conditions: (SQL | undefined)[] = [
+    repo.itemIsLive(),
     query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined,
     query.locationId ? repo.locationIs(query.locationId) : undefined,
     query.kind ? repo.kindIs(query.kind) : undefined,
@@ -562,6 +563,13 @@ export async function adjust(
   requestId: string | null,
 ): Promise<AdjustmentResult> {
   const item = await requireItem(body.sku);
+  if (body.variantId && (item.kind !== 'variant' || item.id !== body.variantId)) {
+    throw new UnprocessableError(
+      `${item.sku} now belongs to a different product variant than the one on screen. Reload and try again.`,
+      'variant_mismatch',
+      { context: { sku: item.sku, variantId: body.variantId } },
+    );
+  }
   const warehouse = await repo.findWarehouse(body.warehouseId);
   if (!warehouse) throw new NotFoundError('Warehouse', body.warehouseId);
 
@@ -582,6 +590,16 @@ export async function adjust(
     const locked = await repo.lockLevels(tx, [levelId]);
     const before = locked.get(levelId);
     if (!before) throw new NotFoundError('Inventory level', levelId);
+
+    // The schema guarantees exactly one of the two is present.
+    const quantityDelta = body.quantityDelta ?? (body.setOnHandQty ?? before.onHandQty) - before.onHandQty;
+    if (quantityDelta === 0) {
+      throw new UnprocessableError(
+        `${item.sku} already has ${before.onHandQty} on hand at ${warehouse.code}, so there is nothing to change.`,
+        'no_stock_change',
+        { context: { sku: item.sku, onHandQty: before.onHandQty } },
+      );
+    }
 
     const at = new Date();
     let mappedMovementType = body.movementType;
@@ -616,7 +634,7 @@ export async function adjust(
       item,
       warehouseId: body.warehouseId,
       warehouseCode: warehouse.code,
-      quantityDelta: body.quantityDelta,
+      quantityDelta,
       movementType: mappedMovementType,
       note: body.reason,
       referenceType: body.referenceType,
@@ -797,6 +815,7 @@ async function listAlerts(
   stateFilter: StockState,
 ): Promise<{ items: InventoryLevelSummary[]; total: number }> {
   const conditions: (SQL | undefined)[] = [
+    repo.itemIsLive(),
     repo.stateIs(stateFilter),
     query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined,
     query.kind ? repo.kindIs(query.kind) : undefined,
@@ -866,6 +885,7 @@ function toReorderLine(row: repo.ReorderRow): ReorderLine {
 
 function reorderWhere(query: { warehouseId?: string; supplierId?: string; q?: string }): SQL {
   const conditions: (SQL | undefined)[] = [
+    repo.itemIsLive(),
     repo.atOrBelowReorderPoint(),
     query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined,
     query.supplierId ? repo.supplierIs(query.supplierId) : undefined,
@@ -1422,6 +1442,7 @@ export function toCsv(rows: readonly InventoryLevelSummary[]): string {
 
 export async function exportInventory(query: InventoryExportQuery): Promise<InventoryLevelSummary[]> {
   const conditions: (SQL | undefined)[] = [
+    repo.itemIsLive(),
     query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined,
     query.kind ? repo.kindIs(query.kind) : undefined,
     query.state ? repo.stateIs(query.state) : undefined,
@@ -1441,7 +1462,10 @@ export async function exportInventory(query: InventoryExportQuery): Promise<Inve
 /* ------------------------------------------------------------- dashboard */
 
 export async function dashboard(query: DashboardQuery): Promise<InventoryDashboard> {
-  const scope = query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined;
+  const scope = and(
+    repo.itemIsLive(),
+    query.warehouseId ? eq(inventoryLevels.warehouseId, query.warehouseId) : undefined,
+  );
 
   const [totals, byWarehouse, movements, reservations, openPos] = await Promise.all([
     repo.dashboardTotals(scope),

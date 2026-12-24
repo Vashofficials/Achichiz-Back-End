@@ -37,6 +37,7 @@ const CODES: readonly Hsn[] = [
   { code: '4420', description: 'Wood marquetry; caskets and cases for jewellery or cutlery', isService: false },
   { code: '4602', description: 'Basketwork and wickerwork made from plaiting materials, incl. bamboo', isService: false },
   { code: '1401', description: 'Vegetable plaiting materials, incl. bamboo and rattan', isService: false },
+  { code: '4503', description: 'Articles of natural cork', isService: false },
 
   // Textiles and soft goods.
   { code: '6302', description: 'Bed linen, table linen, toilet linen and kitchen linen', isService: false },
@@ -61,11 +62,14 @@ const CODES: readonly Hsn[] = [
   { code: '4820', description: 'Registers, notebooks, diaries and similar articles of paper', isService: false },
   { code: '4819', description: 'Cartons, boxes and cases of paper or paperboard', isService: false },
   { code: '4823', description: 'Other paper, paperboard and cellulose wadding, cut to size', isService: false },
+  { code: '9608', description: 'Ball point pens, felt tipped pens and markers, fountain pens and similar', isService: false },
 
   // Personal care and metal giftware.
   { code: '3401', description: 'Soap; organic surface-active products for washing the skin', isService: false },
   { code: '3304', description: 'Beauty, make-up and skin-care preparations', isService: false },
   { code: '7323', description: 'Table, kitchen or other household articles of iron or steel', isService: false },
+  { code: '3924', description: 'Tableware, kitchenware and other household articles of plastics', isService: false },
+  { code: '9617', description: 'Vacuum flasks and other vacuum vessels, complete with cases', isService: false },
   { code: '7418', description: 'Table, kitchen or other household articles of copper', isService: false },
 
   // Services. A SAC, not an HSN — the flag is what distinguishes them.
