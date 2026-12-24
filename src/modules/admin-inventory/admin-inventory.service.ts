@@ -576,12 +576,15 @@ export async function adjust(
   const actor = actorOf(auth);
 
   return db.transaction(async (tx) => {
-    const levelId = await repo.findLevelId(item, body.warehouseId, tx);
+    // The first stock an item ever gets at a warehouse opens its level, at zero, in
+    // this same transaction: if the adjustment is refused, the level goes with it.
+    // Only at an active warehouse, so a closed one cannot quietly gain items.
+    const levelId =
+      (await repo.findLevelId(item, body.warehouseId, tx)) ??
+      (warehouse.status === 'active' ? await repo.createLevel(tx, item, body.warehouseId) : null);
     if (!levelId) {
       throw new UnprocessableError(
-        `${item.sku} is not stocked at ${warehouse.code}. Create the inventory level before adjusting it — ` +
-          `an adjustment against a level that does not exist would invent stock with no reorder point, no bin ` +
-          `and no history.`,
+        `${item.sku} is not stocked at ${warehouse.code}, and ${warehouse.code} is not active.`,
         'no_inventory_level',
         { context: { sku: item.sku, warehouseId: body.warehouseId } },
       );
