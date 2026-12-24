@@ -407,6 +407,25 @@ export async function findLevelId(
   return rows[0]?.id ?? null;
 }
 
+/**
+ * Open a level at zero for an item that has never been stocked at this warehouse.
+ *
+ * `ON CONFLICT DO NOTHING` then a re-read, so two first adjustments arriving
+ * together share one row instead of the second failing on the unique index.
+ */
+export async function createLevel(tx: Tx, item: ResolvedItem, warehouseId: string): Promise<string | null> {
+  await tx
+    .insert(inventoryLevels)
+    .values({
+      warehouseId,
+      variantId: item.kind === 'variant' ? item.id : null,
+      hamperItemId: item.kind === 'hamper_item' ? item.id : null,
+      packagingId: item.kind === 'packaging' ? item.id : null,
+    })
+    .onConflictDoNothing();
+  return findLevelId(item, warehouseId, tx);
+}
+
 /* ------------------------------------------------------------- movements */
 
 const movementSelection = {
