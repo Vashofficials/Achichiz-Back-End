@@ -374,7 +374,7 @@ export const hamperOption = z.object({
   position: z.number().int().describe('Display order within the step.'),
   stock: z
     .enum(['in', 'out'])
-    .describe('`out` when the option is switched off or its component has no available stock.'),
+    .describe('`out` when none are left. An option that staff switched off is not listed at all.'),
   availableQty: z.number().int().describe('Units available right now. 0 when `stock` is `out`.'),
 });
 

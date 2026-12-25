@@ -4405,7 +4405,7 @@
                                         "in",
                                         "out"
                                       ],
-                                      "description": "`out` when the option is switched off or its component has no available stock."
+                                      "description": "`out` when none are left. An option that staff switched off is not listed at all."
                                     },
                                     "availableQty": {
                                       "type": "integer",

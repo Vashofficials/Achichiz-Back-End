@@ -1247,8 +1247,8 @@ const builderTemplatesResource = defineResource({
   },
   listColumns: ['id', 'name', 'handle', 'mediaId', 'basePricePaise', 'slotCapacity', 'position', 'maxWeightGrams', 'status', 'updatedAt'],
   fields: [
-    { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Lowercase, hyphenated. Unique among live templates.' },
-    { key: 'name', label: 'Template', kind: 'text', required: true, max: 160 },
+    { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Lowercase, hyphenated. Unique among live boxes.' },
+    { key: 'name', label: 'Box name', kind: 'text', required: true, max: 160 },
     { key: 'description', label: 'Description', kind: 'long', required: false, max: 400, help: 'One or two lines shown on the box card.' },
     { key: 'mediaId', label: 'Box photo', kind: 'reference', required: false, reference: { resource: 'media', labelField: 'fileName' }, help: 'Shown on the box card, in the preview, in the cart and on the order.' },
     { key: 'basePricePaise', label: 'Base price', kind: 'money', required: false, unit: 'paise', help: 'The box alone, before any item the customer adds.' },

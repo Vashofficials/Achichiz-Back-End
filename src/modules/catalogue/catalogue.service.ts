@@ -558,8 +558,8 @@ export async function getHamperTemplate(handle: string): Promise<HamperComponent
         minChoices: step.minChoices,
         maxChoices: effectiveMax(step, def.box.slotCapacity),
         options: def.options
-          // An item without a price has not been put on sale yet.
-          .filter((o) => o.stepId === step.id && o.pricePaise !== null)
+          // Switched off by staff, or without a price: not on sale. Sold out is still shown.
+          .filter((o) => o.stepId === step.id && o.offered && o.pricePaise !== null)
           .map((o) => ({
             id: o.id,
             itemKey: itemKeyOf(o),
@@ -572,8 +572,8 @@ export async function getHamperTemplate(handle: string): Promise<HamperComponent
             weightGrams: o.weightGrams,
             slotsUsed: step.stepKind === 'items' ? o.slotsUsed : 0,
             position: o.position,
-            stock: o.offered && o.availableQty > 0 ? ('in' as const) : ('out' as const),
-            availableQty: o.offered ? Math.max(0, o.availableQty) : 0,
+            stock: o.availableQty > 0 ? ('in' as const) : ('out' as const),
+            availableQty: Math.max(0, o.availableQty),
           })),
       })),
     } satisfies HamperComponents;

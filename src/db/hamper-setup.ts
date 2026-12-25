@@ -37,6 +37,15 @@ const STEPS: { key: StepKey; title: string; note: string; min: number; max: numb
   { key: 'decor', title: 'Keepsakes & Décor', note: 'Something that stays after the treats are gone.', min: 0, max: 2 },
 ];
 
+/**
+ * Treats fill whatever the other steps leave, so that the largest box can be filled too:
+ * four treats, two drinks and two keepsakes only make eight, and one box has nine slots.
+ */
+const maxOf = (step: (typeof STEPS)[number], slots: number): number =>
+  step.key === 'treats'
+    ? Math.max(step.max, slots - STEPS.reduce((n, s) => n + (s.key === 'treats' ? 0 : s.max), 0))
+    : step.max;
+
 /** Names, prices and weights exactly as the website published them. */
 const ITEMS: { code: string; step: StepKey; name: string; price: number; grams: number; pack: string | null }[] = [
   { code: 'SAFFRON-BRITTLE', step: 'treats', name: 'Kashmiri Saffron & Pistachio Brittle', price: 45_000, grams: 150, pack: '150 g' },
@@ -117,7 +126,7 @@ export async function applySetup(client: pg.PoolClient): Promise<Report> {
       const row = await client.query<{ id: string }>(
         `INSERT INTO builder_template_steps (template_id, position, title, note, min_choices, max_choices, step_kind)
          VALUES ($1, $2, $3, $4, $5, $6, 'items') RETURNING id`,
-        [box.id, stepIndex + 1, step.title, step.note, step.min, step.max],
+        [box.id, stepIndex + 1, step.title, step.note, step.min, maxOf(step, box.slot_capacity)],
       );
       for (const [optionIndex, item] of ITEMS.filter((i) => i.step === step.key).entries()) {
         await client.query(

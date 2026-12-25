@@ -27439,12 +27439,12 @@
                   "handle": {
                     "type": "string",
                     "maxLength": 120,
-                    "description": "Handle. Lowercase, hyphenated. Unique among live templates."
+                    "description": "Handle. Lowercase, hyphenated. Unique among live boxes."
                   },
                   "name": {
                     "type": "string",
                     "maxLength": 160,
-                    "description": "Template."
+                    "description": "Box name."
                   },
                   "description": {
                     "anyOf": [
@@ -28439,7 +28439,7 @@
                       {
                         "type": "string",
                         "maxLength": 120,
-                        "description": "Handle. Lowercase, hyphenated. Unique among live templates."
+                        "description": "Handle. Lowercase, hyphenated. Unique among live boxes."
                       },
                       {
                         "type": "null"
@@ -28451,7 +28451,7 @@
                       {
                         "type": "string",
                         "maxLength": 160,
-                        "description": "Template."
+                        "description": "Box name."
                       },
                       {
                         "type": "null"

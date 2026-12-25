@@ -237,8 +237,9 @@ describe.skipIf(!adminUrl)('build your own hamper', () => {
       });
       expect(min.lines[0]!.unitPricePaise, handle).toBe(boxPrice + treats![0]!.pricePaise + treats![1]!.pricePaise);
 
-      const order_ = [...treats!.slice(0, 4), ...drinks!.slice(0, 2), ...decor!.slice(0, 2)];
+      const order_ = [...treats!.slice(0, Math.max(4, slots - 4)), ...drinks!.slice(0, 2), ...decor!.slice(0, 2)];
       const full = order_.slice(0, slots);
+      expect(full, `${handle} can be filled`).toHaveLength(slots);
       const max = await cart.addHamper(undefined, {
         templateId: box.id, quantity: 1, selections: full.map((o) => ({ optionId: o.id, quantity: 1 })),
       });
@@ -410,6 +411,25 @@ describe.skipIf(!adminUrl)('build your own hamper', () => {
     expect(refused.message).toBe('“Belgian Spiced Cinnamon Cookies” is no longer available. Please review your hamper.');
     await client.query(`UPDATE hamper_items SET status = 'active' WHERE sku = 'HMP-BYO-CINNAMON-COOKIES'`);
     expect((await order(customerId, c.token!)).totalPaise).toBe(215_900);
+  });
+
+  it('still lists a sold-out item, but not one staff switched off', async () => {
+    const listed = async () => {
+      await catalogue.invalidateCatalogueCache();
+      const box = await catalogue.getHamperTemplate('petite-ivory-rigid-box');
+      return box.steps.flatMap((s) => s.options).find((o) => o.label.includes('Cinnamon Cookies'));
+    };
+    const level = `hamper_item_id = (SELECT id FROM hamper_items WHERE sku = 'HMP-BYO-CINNAMON-COOKIES' AND deleted_at IS NULL)`;
+    const { on_hand_qty: counted } = await one<{ on_hand_qty: number }>(`SELECT on_hand_qty FROM inventory_levels WHERE ${level}`);
+
+    await client.query(`UPDATE inventory_levels SET on_hand_qty = reserved_qty WHERE ${level}`);
+    expect(await listed()).toMatchObject({ stock: 'out', availableQty: 0 });
+    await client.query(`UPDATE inventory_levels SET on_hand_qty = $1 WHERE ${level}`, [counted]);
+
+    await client.query(`UPDATE hamper_items SET status = 'inactive' WHERE sku = 'HMP-BYO-CINNAMON-COOKIES'`);
+    expect(await listed()).toBeUndefined();
+    await client.query(`UPDATE hamper_items SET status = 'active' WHERE sku = 'HMP-BYO-CINNAMON-COOKIES'`);
+    expect(await listed()).toMatchObject({ stock: 'in' });
   });
 
   it('lets staff change a box without breaking hampers already in carts', async () => {
