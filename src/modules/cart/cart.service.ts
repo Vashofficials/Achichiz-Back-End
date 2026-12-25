@@ -30,6 +30,7 @@ import {
   type ShippingConfig,
 } from '../checkout/checkout.pricing.js';
 import { env } from '../../config/env.js';
+import { getDeliveryPricing, type DeliveryPricing } from '../admin-settings/admin-settings.service.js';
 import * as repo from './cart.repository.js';
 import type { CartResponse, CartLineResponse } from './cart.schemas.js';
 
@@ -213,20 +214,26 @@ export type PricingContext = {
   isInterstate?: boolean;
   /** `delivery_zones.base_fee_paise` once a destination is known. */
   zoneBaseFeePaise?: number | null;
-  /** Dynamic surcharges from app_settings. */
-  surcharges?: Partial<Record<DeliveryType, number>> | null;
+  /**
+   * Delivery prices from app_settings. Loaded here when the caller has none, so
+   * the cart and the checkout can never quote delivery from different rules.
+   */
+  deliveryPricing?: DeliveryPricing;
   /** Overrides the coupon stored on the cart. Empty string means "no coupon". */
   couponCodeOverride?: string | undefined;
 };
 
+/** For pricing where delivery does not matter: an empty cart, or testing a coupon. */
+const NO_DELIVERY: DeliveryPricing = { surcharges: { standard: 0 }, freeThresholdPaise: null };
+
 const shippingConfig = (
   zoneBaseFeePaise: number | null,
-  surcharges?: Partial<Record<DeliveryType, number>> | null,
+  delivery: DeliveryPricing,
 ): ShippingConfig => ({
-  freeThresholdPaise: env.FREE_SHIPPING_THRESHOLD_PAISE,
+  freeThresholdPaise: delivery.freeThresholdPaise,
   flatFeePaise: env.SHIPPING_FEE_PAISE,
   zoneBaseFeePaise,
-  surcharges,
+  surcharges: delivery.surcharges,
 });
 
 /** `add_ons.price_paise` is per unit; the engine expects the per-unit sum. */
@@ -359,12 +366,13 @@ export async function loadCartState(
 
   const pricingLines = toPricingLines(lines, addOnsByLine);
   const customerOrderCount = ctx.customerId ? await repo.countCustomerOrders(ctx.customerId) : 0;
+  const deliveryPricing = ctx.deliveryPricing ?? (await getDeliveryPricing());
 
   const input = {
     lines: pricingLines,
     deliveryType: ctx.deliveryType ?? ('standard'),
     paymentMethod: ctx.paymentMethod ?? ('upi'),
-    shipping: shippingConfig(ctx.zoneBaseFeePaise ?? null, ctx.surcharges),
+    shipping: shippingConfig(ctx.zoneBaseFeePaise ?? null, deliveryPricing),
     isInterstate: ctx.isInterstate ?? false,
     customerOrderCount,
   };
@@ -438,7 +446,7 @@ function emptyCartResponse(): CartResponse {
     coupon: null,
     deliveryType: 'standard',
     paymentMethod: 'upi',
-    shipping: shippingConfig(null),
+    shipping: shippingConfig(null, NO_DELIVERY),
     isInterstate: false,
     customerOrderCount: 0,
   });
@@ -690,7 +698,7 @@ export async function applyCoupon(
     coupon: toEngineCoupon(row),
     deliveryType: 'standard',
     paymentMethod: 'upi',
-    shipping: shippingConfig(null),
+    shipping: shippingConfig(null, NO_DELIVERY),
     isInterstate: false,
     customerOrderCount: customerId ? await repo.countCustomerOrders(customerId) : 0,
   });

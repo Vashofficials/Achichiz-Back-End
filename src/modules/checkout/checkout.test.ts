@@ -289,6 +289,36 @@ describe('computeShipping', () => {
   });
 });
 
+describe('computeShipping with the delivery prices set in the admin', () => {
+  const POLICY = {
+    ...SHIPPING,
+    surcharges: { standard: 7_900, scheduled: 24_900, same_day: 49_900 },
+  };
+
+  it('charges ₹79 below ₹999 and nothing from ₹999', () => {
+    expect(computeShipping(31_200, 'standard', POLICY, false)).toBe(7_900);
+    expect(computeShipping(99_899, 'standard', POLICY, false)).toBe(7_900);
+    expect(computeShipping(99_900, 'standard', POLICY, false)).toBe(0);
+  });
+
+  it('charges the same for an upgrade at any order value', () => {
+    for (const value of [31_200, 99_900, 500_000]) {
+      expect(computeShipping(value, 'scheduled', POLICY, false)).toBe(24_900);
+      expect(computeShipping(value, 'same_day', POLICY, false)).toBe(49_900);
+    }
+  });
+
+  it('waives standard delivery, and only that, for a free-shipping coupon', () => {
+    expect(computeShipping(31_200, 'standard', POLICY, true)).toBe(0);
+    expect(computeShipping(31_200, 'scheduled', POLICY, true)).toBe(24_900);
+  });
+
+  it('never makes delivery free when no threshold is set', () => {
+    const always = { ...POLICY, freeThresholdPaise: null };
+    expect(computeShipping(500_000, 'standard', always, false)).toBe(7_900);
+  });
+});
+
 describe('roundOffFor', () => {
   it('reconciles to the nearest rupee and stays inside the ±50 CHECK', () => {
     for (let paise = 0; paise < 1000; paise++) {
@@ -355,7 +385,8 @@ describe('priceCart', () => {
     const breakdown = priceCart(input({ lines: [] }));
     expect(breakdown.itemCount).toBe(0);
     expect(breakdown.subtotalPaise).toBe(0);
-    expect(breakdown.totalPaise).toBe(breakdown.shippingPaise + breakdown.roundOffPaise);
+    expect(breakdown.shippingPaise).toBe(0);
+    expect(breakdown.totalPaise).toBe(0);
     expect(() => assertInvariants(breakdown)).not.toThrow();
   });
 

@@ -31,7 +31,7 @@ import { NotFoundError, UnprocessableError, ValidationError } from '../../lib/er
 import { addWorkingDays, isBeforeCutoff, istDate, istTime } from '../catalogue/catalogue.service.js';
 import * as cartService from '../cart/cart.service.js';
 import * as payments from '../payments/payments.service.js';
-import { getDeliverySurchargesMap } from '../admin-settings/admin-settings.service.js';
+import { getDeliveryPricing } from '../admin-settings/admin-settings.service.js';
 import {
   DELIVERY_SURCHARGE_PAISE,
   DELIVERY_TYPES,
@@ -258,10 +258,10 @@ async function buildContext(
   const destination = await resolveDestination(customerId, body);
   assertDeliveryDateSane(body.requestedDeliveryDate, now);
 
-  const [zone, supply, surchargesMap] = await Promise.all([
+  const [zone, supply, deliveryPricing] = await Promise.all([
     repo.findDestination(destination.pincode),
     repo.findSupplyPoint(),
-    getDeliverySurchargesMap(),
+    getDeliveryPricing(),
   ]);
 
   // B2C goods (CGST Act s.10(1)(a)): the place of supply is where the movement
@@ -275,11 +275,11 @@ async function buildContext(
     paymentMethod: body.paymentMethod,
     isInterstate,
     zoneBaseFeePaise: zone?.baseFeePaise ?? null,
-    surcharges: surchargesMap as Partial<Record<DeliveryType, number>>,
+    deliveryPricing,
     couponCodeOverride: body.couponCode,
   });
 
-  return { cart, destination, zone, supply, isInterstate, state, surcharges: surchargesMap };
+  return { cart, destination, zone, supply, isInterstate, state, surcharges: deliveryPricing.surcharges };
 }
 
 export async function quote(

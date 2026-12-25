@@ -112,8 +112,8 @@ export type CouponRow = {
 };
 
 export type ShippingConfig = {
-  /** `env.FREE_SHIPPING_THRESHOLD_PAISE` — ₹999 by published policy. */
-  freeThresholdPaise: Paise;
+  /** Standard delivery is free from this order value; null when it never is. */
+  freeThresholdPaise: Paise | null;
   /** `env.SHIPPING_FEE_PAISE` — ₹149 by published policy. */
   flatFeePaise: Paise;
   /**
@@ -380,16 +380,16 @@ export function computeShipping(
   config: ShippingConfig,
   freeShippingCoupon: boolean,
 ): Paise {
-  const isFree = subtotalAfterDiscount >= config.freeThresholdPaise || freeShippingCoupon;
+  const isFree =
+    freeShippingCoupon ||
+    (config.freeThresholdPaise !== null && subtotalAfterDiscount >= config.freeThresholdPaise);
 
-  // Dynamic delivery methods from settings (e.g. standard = 4900, scheduled = 9900, same_day = 14900)
+  // Delivery methods from settings. Each price is the whole charge for that method.
+  // The threshold and a free-shipping coupon waive standard delivery only: a paid
+  // upgrade costs the same whatever the order value.
   const dynamicFee = config.surcharges?.[deliveryType];
   if (dynamicFee !== undefined && dynamicFee !== null) {
-    if (isFree) {
-      const standardFee = config.surcharges?.['standard'] ?? 0;
-      return Math.max(0, dynamicFee - standardFee);
-    }
-    return dynamicFee;
+    return isFree && deliveryType === 'standard' ? 0 : dynamicFee;
   }
 
   // Fallback to zone base fee or flat fee + static surcharge
@@ -472,12 +472,11 @@ export function priceCart(input: PricingInput): PriceBreakdown {
   });
 
   const subtotalPaise = pricedLines.reduce((a, l) => a + l.grossPaise, 0);
-  const shippingPaise = computeShipping(
-    subtotalPaise,
-    input.deliveryType,
-    shipping,
-    evaluation?.freeShipping ?? false,
-  );
+  // Nothing in the cart, nothing to deliver.
+  const shippingPaise =
+    pricedLines.length === 0
+      ? 0
+      : computeShipping(subtotalPaise, input.deliveryType, shipping, evaluation?.freeShipping ?? false);
   // COD attracts no handling fee today. The column exists and is wired through so
   // introducing one is a constant, not a schema change.
   const codFeePaise = 0;
