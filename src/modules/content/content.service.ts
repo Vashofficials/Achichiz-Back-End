@@ -356,17 +356,20 @@ export async function listCmsSections(
     LIST_TTL_SECONDS,
     async () => {
       const { rows, total } = await repo.listCmsSections(opts, sort, pageOf(query));
-      const items = await repo.listCmsSectionItems(rows.map((r) => r.id));
+      const items = await repo.listCmsSectionItems(rows.filter((r) => r.isVisible).map((r) => r.id));
 
       return {
         items: rows.map((section) => ({
           id: section.id,
           key: section.key,
           pageKey: section.pageKey,
-          title: section.title,
+          // A hidden section is listed by key alone, so the storefront can tell "staff
+          // hid this" from "never set up" without its unpublished text being public.
+          title: section.isVisible ? section.title : '',
           layout: section.layout as CmsSectionResponse['layout'],
           position: section.position,
-          settings: section.settings ?? {},
+          isVisible: section.isVisible,
+          settings: section.isVisible ? (section.settings ?? {}) : {},
           items: items
             .filter((i) => i.sectionId === section.id)
             .map(({ sectionId: _sectionId, ...item }) => item),

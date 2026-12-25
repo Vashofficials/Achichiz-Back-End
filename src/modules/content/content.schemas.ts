@@ -191,6 +191,11 @@ export const cmsSection = z.object({
     .enum(['full_bleed', 'grid_4', 'grid_3', 'carousel', 'split_banner', 'marquee', 'list'])
     .describe('How the frontend should lay the items out.'),
   position: z.number().int().describe('Order of the section down the page.'),
+  isVisible: z
+    .boolean()
+    .describe(
+      '`false` when staff hid the section. It is then listed by key only: no title, settings or tiles.',
+    ),
   settings: z
     .unknown()
     .describe('Free-form per-section configuration. Treat unknown keys as absent, never as an error.'),

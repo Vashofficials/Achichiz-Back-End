@@ -7906,6 +7906,10 @@
                             "maximum": 9007199254740991,
                             "description": "Order of the section down the page."
                           },
+                          "isVisible": {
+                            "type": "boolean",
+                            "description": "`false` when staff hid the section. It is then listed by key only: no title, settings or tiles."
+                          },
                           "settings": {
                             "description": "Free-form per-section configuration. Treat unknown keys as absent, never as an error."
                           },
@@ -8044,6 +8048,7 @@
                           "title",
                           "layout",
                           "position",
+                          "isVisible",
                           "settings",
                           "items"
                         ],
