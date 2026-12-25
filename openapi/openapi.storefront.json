@@ -4554,6 +4554,19 @@
                             "type": "number",
                             "minimum": 0
                           },
+                          "freeAbovePaise": {
+                            "description": "Order value, after discounts, from which this method is free. Only used for `standard`; null or absent means the price always applies.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "enabled": {
                             "default": true,
                             "type": "boolean"
@@ -7893,6 +7906,10 @@
                             "maximum": 9007199254740991,
                             "description": "Order of the section down the page."
                           },
+                          "isVisible": {
+                            "type": "boolean",
+                            "description": "`false` when staff hid the section. It is then listed by key only: no title, settings or tiles."
+                          },
                           "settings": {
                             "description": "Free-form per-section configuration. Treat unknown keys as absent, never as an error."
                           },
@@ -8031,6 +8048,7 @@
                           "title",
                           "layout",
                           "position",
+                          "isVisible",
                           "settings",
                           "items"
                         ],

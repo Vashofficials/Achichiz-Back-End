@@ -72,8 +72,10 @@ export const DEFAULT_DELIVERY_METHODS: DeliveryMethods = [
     apiValue: 'standard',
     label: 'Standard delivery (Lucknow)',
     eta: '1–3 working days',
-    pricePaise: 0,
-    price: 0,
+    // Published shipping policy: ₹79 below ₹999, free from ₹999.
+    pricePaise: 7_900,
+    price: 79,
+    freeAbovePaise: 99_900,
     enabled: true,
     sortOrder: 1,
   },
@@ -148,7 +150,18 @@ export async function updateDeliveryMethodsSettings(
   return normalized;
 }
 
-export async function getDeliverySurchargesMap(): Promise<Record<string, number>> {
+export type DeliveryPricing = {
+  /** Price per API delivery type, in paise. */
+  surcharges: Record<string, number>;
+  /** Standard delivery is free from this order value. Null when it never is. */
+  freeThresholdPaise: number | null;
+};
+
+/**
+ * The one source of delivery prices, for the cart, the quote and the order alike.
+ * Staff edit it under Shipping rules in the admin.
+ */
+export async function getDeliveryPricing(): Promise<DeliveryPricing> {
   const methods = await getDeliveryMethodsSettings(false);
   const map: Record<string, number> = {
     standard: 0,
@@ -164,9 +177,7 @@ export async function getDeliverySurchargesMap(): Promise<Record<string, number>
     }
   }
 
-  // Standard fulfillment is always free (0 paise surcharge)
-  map.standard = 0;
-
-  return map;
+  const standard = methods.find((m) => m.apiValue === 'standard');
+  return { surcharges: map, freeThresholdPaise: standard?.freeAbovePaise ?? null };
 }
 

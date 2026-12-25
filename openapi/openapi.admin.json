@@ -115386,6 +115386,19 @@
                                 "type": "number",
                                 "minimum": 0
                               },
+                              "freeAbovePaise": {
+                                "description": "Order value, after discounts, from which this method is free. Only used for `standard`; null or absent means the price always applies.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "enabled": {
                                 "default": true,
                                 "type": "boolean"
@@ -115493,6 +115506,19 @@
                       "type": "number",
                       "minimum": 0
                     },
+                    "freeAbovePaise": {
+                      "description": "Order value, after discounts, from which this method is free. Only used for `standard`; null or absent means the price always applies.",
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "enabled": {
                       "default": true,
                       "type": "boolean"
@@ -115572,6 +115598,19 @@
                               "price": {
                                 "type": "number",
                                 "minimum": 0
+                              },
+                              "freeAbovePaise": {
+                                "description": "Order value, after discounts, from which this method is free. Only used for `standard`; null or absent means the price always applies.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "enabled": {
                                 "default": true,

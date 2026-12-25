@@ -87,6 +87,7 @@ export type CmsSectionRow = {
   title: string;
   layout: string;
   position: number;
+  isVisible: boolean;
   settings: unknown;
 };
 
@@ -431,10 +432,11 @@ export async function listCmsSections(
   sort: SortSpec,
   page: Page,
 ): Promise<{ rows: CmsSectionRow[]; total: number }> {
-  const parts: SQL[] = [sql`${cmsSections.isVisible}`];
-  if (opts.q) parts.push(sql`${cmsSections.title} ILIKE ${`%${opts.q}%`}`);
+  const parts: SQL[] = [];
+  // Hidden sections are listed by key only, so a title search must not find them.
+  if (opts.q) parts.push(sql`${cmsSections.isVisible}`, sql`${cmsSections.title} ILIKE ${`%${opts.q}%`}`);
   if (opts.pageKey) parts.push(sql`${cmsSections.pageKey} = ${opts.pageKey}`);
-  const where = sql.join(parts, sql` AND `);
+  const where = parts.length > 0 ? sql.join(parts, sql` AND `) : undefined;
 
   const selection = {
     id: cmsSections.id,
@@ -443,6 +445,7 @@ export async function listCmsSections(
     title: cmsSections.title,
     layout: cmsSections.layout,
     position: cmsSections.position,
+    isVisible: cmsSections.isVisible,
     settings: cmsSections.settings,
   };
 

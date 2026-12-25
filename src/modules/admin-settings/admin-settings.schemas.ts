@@ -140,6 +140,16 @@ export const deliveryMethodItemSchema = z.object({
   eta: z.string().min(1),
   pricePaise: z.number().int().nonnegative(),
   price: z.number().nonnegative().optional(),
+  freeAbovePaise: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .optional()
+    .describe(
+      'Order value, after discounts, from which this method is free. Only used for `standard`; ' +
+        'null or absent means the price always applies.',
+    ),
   enabled: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
 });
