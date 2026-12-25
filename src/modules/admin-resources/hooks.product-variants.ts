@@ -14,6 +14,18 @@ import { inventoryLevels, warehouses } from '../../db/schema/index.js';
  * variant that was created while no warehouse existed.
  */
 export async function ensureVariantInventoryLevel(variantId: string): Promise<void> {
+  await ensureInventoryLevel({ variantId });
+}
+
+/**
+ * The same for a hamper item: without a level row nobody could give a new item any
+ * stock, and the hamper builder would show it as sold out for ever.
+ */
+export async function ensureHamperItemInventoryLevel(hamperItemId: string): Promise<void> {
+  await ensureInventoryLevel({ hamperItemId });
+}
+
+async function ensureInventoryLevel(item: { variantId: string } | { hamperItemId: string }): Promise<void> {
   const [warehouse] = await db
     .select({ id: warehouses.id })
     .from(warehouses)
@@ -25,9 +37,13 @@ export async function ensureVariantInventoryLevel(variantId: string): Promise<vo
   const [existing] = await db
     .select({ id: inventoryLevels.id })
     .from(inventoryLevels)
-    .where(eq(inventoryLevels.variantId, variantId))
+    .where(
+      'variantId' in item
+        ? eq(inventoryLevels.variantId, item.variantId)
+        : eq(inventoryLevels.hamperItemId, item.hamperItemId),
+    )
     .limit(1);
   if (existing) return;
 
-  await db.insert(inventoryLevels).values({ variantId, warehouseId: warehouse.id }).onConflictDoNothing();
+  await db.insert(inventoryLevels).values({ ...item, warehouseId: warehouse.id }).onConflictDoNothing();
 }

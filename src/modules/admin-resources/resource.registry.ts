@@ -97,7 +97,7 @@ import {
 } from './enrich.content.js';
 import { enrichLeads } from './enrich.leads.js';
 import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
-import { ensureVariantInventoryLevel } from './hooks.product-variants.js';
+import { ensureHamperItemInventoryLevel, ensureVariantInventoryLevel } from './hooks.product-variants.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
 import type { FilterSpec, ResourceDescriptor } from './resource.types.js';
@@ -1040,6 +1040,10 @@ const hamperItemsResource = defineResource({
     supplierId: hamperItems.supplierId,
     category: hamperItems.category,
     costPaise: hamperItems.costPaise,
+    pricePaise: hamperItems.pricePaise,
+    packSize: hamperItems.packSize,
+    description: hamperItems.description,
+    mediaId: hamperItems.mediaId,
     unit: hamperItems.unit,
     weightGrams: hamperItems.weightGrams,
     hsnCode: hamperItems.hsnCode,
@@ -1049,13 +1053,17 @@ const hamperItemsResource = defineResource({
     createdAt: hamperItems.createdAt,
     updatedAt: hamperItems.updatedAt,
   },
-  listColumns: ['id', 'sku', 'name', 'category', 'costPaise', 'unit', 'isPerishable', 'status', 'updatedAt'],
+  listColumns: ['id', 'sku', 'name', 'mediaId', 'category', 'pricePaise', 'costPaise', 'packSize', 'weightGrams', 'unit', 'isPerishable', 'status', 'updatedAt'],
   fields: [
     { key: 'sku', label: 'SKU', kind: 'text', required: true, max: 64 },
     { key: 'name', label: 'Item', kind: 'text', required: true, max: 160 },
     { key: 'supplierId', label: 'Supplier', kind: 'reference', required: false, reference: { resource: 'suppliers', labelField: 'name' } },
     { key: 'category', label: 'Category', kind: 'text', required: false, max: 80, help: 'Gourmet, Décor, Packaging, Beverage, Wellness.' },
+    { key: 'mediaId', label: 'Photo', kind: 'reference', required: false, reference: { resource: 'media', labelField: 'fileName' }, help: 'Shown to shoppers in the hamper builder, the cart and the order.' },
+    { key: 'description', label: 'Description', kind: 'long', required: false, max: 400, help: 'Shown under “View details” in the hamper builder.' },
+    { key: 'pricePaise', label: 'Selling price', kind: 'money', required: false, unit: 'paise', help: 'What the customer pays in a hamper, GST included. Without it the item cannot be sold.' },
     { key: 'costPaise', label: 'Cost', kind: 'money', required: true, unit: 'paise', help: 'What we pay, not what we charge.' },
+    { key: 'packSize', label: 'Pack size', kind: 'text', required: false, max: 60, help: 'For example “Set of 4” or “100 g pouch”.' },
     { key: 'unit', label: 'Unit', kind: 'enum', required: true, options: ['pcs', 'box', 'pack', 'kg', 'g', 'ml', 'l'] },
     { key: 'weightGrams', label: 'Weight (g)', kind: 'number', required: false },
     { key: 'hsnCode', label: 'HSN code', kind: 'text', required: false, max: 12, help: 'Must already exist in the HSN table.' },
@@ -1081,6 +1089,7 @@ const hamperItemsResource = defineResource({
     { action: 'deactivate', label: 'Deactivate', requires: 'edit', set: { status: 'inactive' }, destructive: true },
   ],
   enrich: enrichHamperItems,
+  afterSave: ensureHamperItemInventoryLevel,
 });
 
 const addOnsResource = defineResource({
@@ -1203,10 +1212,9 @@ const personalisationResource = defineResource({
  * the schema all along, so nothing is created here and no relationship to
  * production BOMs is introduced.
  *
- * Slot capacity and allowed categories per slot live in `builder_template_steps`,
- * not on the template, so they are not fields here. Exposing them means a second
- * descriptor for the child rows; this covers the template itself, which is what
- * the screen lists.
+ * The steps and their options are child rows. The console edits those through
+ * `/v1/admin/hamper-builder/templates/:id`; this covers the box itself, which is
+ * what the screen lists.
  */
 const builderTemplatesResource = defineResource({
   slug: 'hamper-builder-templates',
@@ -1224,26 +1232,40 @@ const builderTemplatesResource = defineResource({
     id: builderTemplates.id,
     handle: builderTemplates.handle,
     name: builderTemplates.name,
+    description: builderTemplates.description,
+    mediaId: builderTemplates.mediaId,
     basePricePaise: builderTemplates.basePricePaise,
+    slotCapacity: builderTemplates.slotCapacity,
+    position: builderTemplates.position,
+    emptyWeightGrams: builderTemplates.emptyWeightGrams,
     maxWeightGrams: builderTemplates.maxWeightGrams,
+    packagingId: builderTemplates.packagingId,
+    hsnCode: builderTemplates.hsnCode,
     status: builderTemplates.status,
     createdAt: builderTemplates.createdAt,
     updatedAt: builderTemplates.updatedAt,
   },
-  listColumns: ['id', 'name', 'handle', 'basePricePaise', 'maxWeightGrams', 'status', 'updatedAt'],
+  listColumns: ['id', 'name', 'handle', 'mediaId', 'basePricePaise', 'slotCapacity', 'position', 'maxWeightGrams', 'status', 'updatedAt'],
   fields: [
     { key: 'handle', label: 'Handle', kind: 'text', required: true, max: 120, help: 'Lowercase, hyphenated. Unique among live templates.' },
     { key: 'name', label: 'Template', kind: 'text', required: true, max: 160 },
-    { key: 'basePricePaise', label: 'Base price', kind: 'money', required: false, unit: 'paise', help: 'Before any item the customer adds.' },
-    { key: 'maxWeightGrams', label: 'Max weight (g)', kind: 'number', required: false, help: 'Courier ceiling for the finished hamper. Null means unlimited.' },
+    { key: 'description', label: 'Description', kind: 'long', required: false, max: 400, help: 'One or two lines shown on the box card.' },
+    { key: 'mediaId', label: 'Box photo', kind: 'reference', required: false, reference: { resource: 'media', labelField: 'fileName' }, help: 'Shown on the box card, in the preview, in the cart and on the order.' },
+    { key: 'basePricePaise', label: 'Base price', kind: 'money', required: false, unit: 'paise', help: 'The box alone, before any item the customer adds.' },
+    { key: 'slotCapacity', label: 'Slots', kind: 'number', required: false, help: 'How many slots the box has. The website and checkout never accept more.' },
+    { key: 'position', label: 'Display order', kind: 'number', required: false, help: 'Lowest first on the website.' },
+    { key: 'emptyWeightGrams', label: 'Empty box weight (g)', kind: 'number', required: false, help: 'Box and filler. Adds the packed weight to the customer summary.' },
+    { key: 'maxWeightGrams', label: 'Max weight (g)', kind: 'number', required: false, help: 'Courier ceiling for the finished hamper. Empty means unlimited.' },
+    { key: 'packagingId', label: 'Box stock', kind: 'reference', required: false, reference: { resource: 'packaging', labelField: 'name' }, help: 'Optional. Choose a packaging item to count this box as stock.' },
+    { key: 'hsnCode', label: 'Box HSN code', kind: 'text', required: false, max: 12, help: 'Must already exist in the HSN table.' },
     { key: 'status', label: 'Status', kind: 'enum', required: true, options: ['live', 'draft', 'archived'] },
     { key: 'createdAt', label: 'Created', kind: 'datetime', required: false, readOnly: true },
     { key: 'updatedAt', label: 'Updated', kind: 'datetime', required: false, readOnly: true },
   ],
   searchable: ['name', 'handle'],
   filterable: [enumFilter('status', 'Status', builderTemplates.status, ['live', 'draft', 'archived'])],
-  sortable: ['name', 'handle', 'basePricePaise', 'status', 'createdAt', 'updatedAt'],
-  defaultSort: { field: 'name', direction: 'asc' },
+  sortable: ['name', 'handle', 'basePricePaise', 'slotCapacity', 'position', 'status', 'createdAt', 'updatedAt'],
+  defaultSort: { field: 'position', direction: 'asc' },
   softDeleteColumn: builderTemplates.deletedAt,
   bulkActions: [
     { action: 'publish', label: 'Publish', requires: 'edit', set: { status: 'live' } },

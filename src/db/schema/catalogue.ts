@@ -454,6 +454,14 @@ export const hamperItems = pgTable(
     /** Gourmet | Décor | Packaging | Beverage | Wellness */
     category: text('category'),
     costPaise: bigint('cost_paise', { mode: 'number' }).notNull().default(0),
+    /** What the customer pays in a built hamper, GST-inclusive. NULL = not for sale yet. */
+    pricePaise: bigint('price_paise', { mode: 'number' }),
+    /** 'Set of 4', '100 g pouch' */
+    packSize: text('pack_size'),
+    description: text('description'),
+    mediaId: uuid('media_id').references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: 'set null',
+    }),
     unit: text('unit').notNull().default('pcs').$type<HamperItemUnit>(),
     weightGrams: integer('weight_grams'),
     hsnCode: text('hsn_code').references((): AnyPgColumn => hsnCodes.code, {
@@ -471,6 +479,7 @@ export const hamperItems = pgTable(
     index('idx_hamper_items_supplier').on(t.supplierId).where(sql`deleted_at IS NULL`),
     check('hamper_items_unit_check', sql`unit IN ('pcs','box','pack','kg','g','ml','l')`),
     check('hamper_items_status_check', sql`status IN ('active','inactive')`),
+    check('hamper_items_price_check', sql`price_paise IS NULL OR price_paise >= 0`),
   ],
 );
 
@@ -643,8 +652,24 @@ export const builderTemplates = pgTable(
     /** DB type: DOMAIN handle. Partial-unique. */
     handle: text('handle').notNull(),
     name: text('name').notNull(),
+    description: text('description'),
+    mediaId: uuid('media_id').references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: 'set null',
+    }),
     basePricePaise: bigint('base_price_paise', { mode: 'number' }).notNull().default(0),
+    /** How many slots the box has. NULL = not set yet, and the box is not offered. */
+    slotCapacity: integer('slot_capacity'),
+    position: integer('position').notNull().default(0),
+    /** The empty box with its filler. Packed weight = this + the products. */
+    emptyWeightGrams: integer('empty_weight_grams'),
     maxWeightGrams: integer('max_weight_grams'),
+    /** When set, the physical box is counted and reserved like any other item. */
+    packagingId: uuid('packaging_id').references((): AnyPgColumn => packagingMaterials.id, {
+      onDelete: 'set null',
+    }),
+    hsnCode: text('hsn_code').references((): AnyPgColumn => hsnCodes.code, {
+      onDelete: 'restrict',
+    }),
     status: text('status').notNull().default('draft').$type<BuilderTemplateStatus>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -653,6 +678,14 @@ export const builderTemplates = pgTable(
   (t) => [
     uniqueIndex('uq_builder_templates_handle').on(t.handle).where(sql`deleted_at IS NULL`),
     check('builder_templates_status_check', sql`status IN ('live','draft','archived')`),
+    check(
+      'builder_templates_slot_capacity_check',
+      sql`slot_capacity IS NULL OR slot_capacity BETWEEN 1 AND 50`,
+    ),
+    check(
+      'builder_templates_empty_weight_check',
+      sql`empty_weight_grams IS NULL OR empty_weight_grams >= 0`,
+    ),
   ],
 );
 
@@ -712,14 +745,18 @@ export const builderStepOptions = pgTable(
       (): AnyPgColumn => packagingMaterials.id,
       { onDelete: 'cascade' },
     ),
-    label: text('label').notNull(),
-    pricePaise: bigint('price_paise', { mode: 'number' }).notNull(),
+    /** Label, price and weight are overrides: NULL follows the item behind the option. */
+    label: text('label'),
+    pricePaise: bigint('price_paise', { mode: 'number' }),
     weightGrams: integer('weight_grams'),
+    /** Slots one unit takes up in the box. */
+    slotsUsed: integer('slots_used').notNull().default(1),
     position: integer('position').notNull().default(0),
     isAvailable: boolean('is_available').notNull().default(true),
   },
   (t) => [
     index('idx_builder_options_step').on(t.stepId, t.position),
+    check('builder_step_options_slots_used_check', sql`slots_used BETWEEN 1 AND 50`),
     check(
       'builder_option_exactly_one_source',
       sql`(hamper_item_id IS NOT NULL)::int + (variant_id IS NOT NULL)::int + (packaging_id IS NOT NULL)::int = 1`,

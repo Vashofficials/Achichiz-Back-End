@@ -6,6 +6,7 @@ import * as builder from './admin-builder.service.js';
 import {
   builderTemplateDetail,
   builderTemplateListQuery,
+  builderTemplateSummary,
   createBuilderTemplateBody,
   updateBuilderTemplateBody,
 } from './admin-builder.schemas.js';
@@ -25,7 +26,7 @@ defineRoute(adminBuilderRouter, {
   permission: { module: 'catalogue', action: 'view' },
   request: { query: builderTemplateListQuery },
   responses: {
-    200: { description: 'A page of builder templates.', schema: z.array(builderTemplateDetail.omit({ steps: true })) },
+    200: { description: 'A page of builder templates.', schema: z.array(builderTemplateSummary) },
   },
   handler: async ({ query }) => {
     const { items, total } = await builder.listBuilderTemplates(query);
@@ -74,6 +75,10 @@ defineRoute(adminBuilderRouter, {
   surface: 'admin',
   operationId: 'adminUpdateHamperBuilderTemplate',
   summary: 'Update BYOH template',
+  description:
+    'Omitted fields stay as they are. `steps`, when sent, replaces the whole set: send the `id` of every step ' +
+    'and option you keep, because shoppers’ saved hampers refer to them. A box that would be live with rules ' +
+    'nobody can satisfy is refused with 422 and nothing is saved.',
   tags: [TAG],
   auth: 'staff',
   permission: { module: 'catalogue', action: 'edit' },
@@ -81,6 +86,7 @@ defineRoute(adminBuilderRouter, {
   responses: {
     200: { description: 'The updated template.', schema: builderTemplateDetail },
     404: { description: 'Template not found.' },
+    422: { description: 'A step or option is invalid, or the box cannot go live as configured.' },
   },
   handler: async ({ params, body }) => ok(await builder.updateBuilderTemplate(params.id, body)),
 });

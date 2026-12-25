@@ -38,6 +38,7 @@ describe('cart delivery charge', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(cartRepo, 'findLineAddOns').mockResolvedValue([]);
+    vi.spyOn(cartRepo, 'findHamperLines').mockResolvedValue([]);
     methods({ pricePaise: 7_900, freeAbovePaise: 99_900 });
   });
 
