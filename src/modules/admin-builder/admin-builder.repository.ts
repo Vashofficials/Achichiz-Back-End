@@ -1,162 +1,155 @@
-import { eq, ilike, and, or, inArray, sql, asc, desc, count } from 'drizzle-orm';
-import { db, type Tx } from '../../config/db.js';
-import {
-  builderTemplates,
-  builderTemplateSteps,
-  builderStepOptions,
-} from '../../db/schema/index.js';
-import type { BuilderTemplateListQuery, CreateBuilderTemplateBody, UpdateBuilderTemplateBody } from './admin-builder.schemas.js';
+import { and, asc, count, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { db, type Executor, type Tx } from '../../config/db.js';
+import { builderStepOptions, builderTemplates, builderTemplateSteps } from '../../db/schema/index.js';
+import type { BuilderStepInput, BuilderTemplateListQuery } from './admin-builder.schemas.js';
+
+export type BuilderTemplateValues = Partial<typeof builderTemplates.$inferInsert>;
+
+const listWhere = (query: BuilderTemplateListQuery): SQL | undefined =>
+  and(
+    isNull(builderTemplates.deletedAt),
+    query.status ? eq(builderTemplates.status, query.status) : undefined,
+    query.q
+      ? or(ilike(builderTemplates.name, `%${query.q}%`), ilike(builderTemplates.handle, `%${query.q}%`))
+      : undefined,
+  );
 
 export async function listBuilderTemplates(query: BuilderTemplateListQuery) {
-  let where = sql`deleted_at IS NULL`;
-  if (query.status) {
-    where = and(where, eq(builderTemplates.status, query.status))!;
-  }
-  if (query.q) {
-    where = and(where, or(ilike(builderTemplates.name, `%${query.q}%`), ilike(builderTemplates.handle, `%${query.q}%`)))!;
-  }
-
-  const offset = (query.page - 1) * query.perPage;
-  
-  const rows = await db
+  return db
     .select()
     .from(builderTemplates)
-    .where(where)
-    .orderBy(desc(builderTemplates.createdAt))
+    .where(listWhere(query))
+    .orderBy(asc(builderTemplates.position), asc(builderTemplates.name))
     .limit(query.perPage)
-    .offset(offset);
-    
-  return rows;
+    .offset((query.page - 1) * query.perPage);
 }
 
 export async function countBuilderTemplates(query: BuilderTemplateListQuery): Promise<number> {
-  let where = sql`deleted_at IS NULL`;
-  if (query.status) {
-    where = and(where, eq(builderTemplates.status, query.status))!;
-  }
-  if (query.q) {
-    where = and(where, or(ilike(builderTemplates.name, `%${query.q}%`), ilike(builderTemplates.handle, `%${query.q}%`)))!;
-  }
-
-  const [row] = await db
-    .select({ count: count() })
-    .from(builderTemplates)
-    .where(where);
-  
+  const [row] = await db.select({ count: count() }).from(builderTemplates).where(listWhere(query));
   return row?.count ?? 0;
 }
 
-export async function getBuilderTemplateWithSteps(id: string) {
-  const row = await db.query.builderTemplates.findFirst({
-    where: and(eq(builderTemplates.id, id), sql`deleted_at IS NULL`),
-  });
-  
-  if (!row) return null;
-  
-  const steps = await db.query.builderTemplateSteps.findMany({
-    where: eq(builderTemplateSteps.templateId, id),
-    orderBy: [asc(builderTemplateSteps.position)],
-  });
-  
-  const stepIds = steps.map(s => s.id);
-  let options: any[] = [];
-  
-  if (stepIds.length > 0) {
-    options = await db.query.builderStepOptions.findMany({
-      where: inArray(builderStepOptions.stepId, stepIds),
-      orderBy: [asc(builderStepOptions.position)],
-    });
-  }
-  
-  const stepsWithOptions = steps.map((step: any) => ({
-    ...step,
-    options: options.filter((o: any) => o.stepId === step.id),
-  }));
-  
-  return {
-    ...row,
-    steps: stepsWithOptions,
-  };
+export async function findBuilderTemplate(id: string, exec: Executor = db) {
+  const [row] = await exec
+    .select()
+    .from(builderTemplates)
+    .where(and(eq(builderTemplates.id, id), isNull(builderTemplates.deletedAt)))
+    .limit(1);
+  return row ?? null;
 }
 
-export async function insertBuilderTemplate(body: CreateBuilderTemplateBody, tx: Tx): Promise<string> {
-  const [template] = await tx.insert(builderTemplates).values({
-    handle: body.handle,
-    name: body.name,
-    basePricePaise: body.basePricePaise,
-    maxWeightGrams: body.maxWeightGrams ?? null,
-    status: body.status,
-  }).returning({ id: builderTemplates.id });
-  
-  if (body.steps && body.steps.length > 0) {
-    for (const step of body.steps) {
-      const [stepRow] = await tx.insert(builderTemplateSteps).values({
-        templateId: template!.id,
-        position: step.position,
-        title: step.title,
-        note: step.note ?? null,
-        minChoices: step.minChoices,
-        maxChoices: step.maxChoices,
-        stepKind: step.stepKind,
-      }).returning({ id: builderTemplateSteps.id });
-      
-      if (step.options && step.options.length > 0) {
-        const optionValues = step.options.map((opt: any) => ({
-          stepId: stepRow!.id,
-          hamperItemId: opt.hamperItemId ?? null,
-          variantId: opt.variantId ?? null,
-          packagingId: opt.packagingId ?? null,
-          label: opt.label,
-          pricePaise: opt.pricePaise,
-          weightGrams: opt.weightGrams ?? null,
-          position: opt.position,
-          isAvailable: opt.isAvailable,
-        }));
-        await tx.insert(builderStepOptions).values(optionValues);
-      }
+export async function findRawOptions(templateId: string, exec: Executor = db) {
+  return exec
+    .select({ option: builderStepOptions })
+    .from(builderStepOptions)
+    .innerJoin(builderTemplateSteps, eq(builderTemplateSteps.id, builderStepOptions.stepId))
+    .where(eq(builderTemplateSteps.templateId, templateId))
+    .orderBy(asc(builderStepOptions.position))
+    .then((rows) => rows.map((r) => r.option));
+}
+
+export async function insertBuilderTemplate(
+  values: typeof builderTemplates.$inferInsert,
+  tx: Tx,
+): Promise<string> {
+  const [row] = await tx.insert(builderTemplates).values(values).returning({ id: builderTemplates.id });
+  if (!row) throw new Error('builder template insert returned no row');
+  return row.id;
+}
+
+export async function updateBuilderTemplate(id: string, values: BuilderTemplateValues, tx: Tx): Promise<void> {
+  await tx
+    .update(builderTemplates)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(builderTemplates.id, id));
+}
+
+/**
+ * Make the stored steps match `steps`, keeping the ids of rows that stay.
+ *
+ * Shoppers' carts refer to options by id. Deleting and re-inserting every row,
+ * which is what this did before, would turn each saved hamper into "no longer
+ * available" whenever staff fixed a typo.
+ *
+ * An id that does not belong to this box is treated as new, so a payload can
+ * never move another box's step.
+ */
+export async function syncSteps(templateId: string, steps: readonly BuilderStepInput[], tx: Tx): Promise<void> {
+  const current = await tx
+    .select({ id: builderTemplateSteps.id })
+    .from(builderTemplateSteps)
+    .where(eq(builderTemplateSteps.templateId, templateId));
+  const ownSteps = new Set(current.map((s) => s.id));
+  const ownOptions = new Set((await findRawOptions(templateId, tx)).map((o) => o.id));
+
+  const keptSteps = steps.flatMap((s) => (s.id && ownSteps.has(s.id) ? [s.id] : []));
+  await tx
+    .delete(builderTemplateSteps)
+    .where(
+      and(
+        eq(builderTemplateSteps.templateId, templateId),
+        keptSteps.length > 0 ? notInArray(builderTemplateSteps.id, keptSteps) : undefined,
+      ),
+    );
+
+  // (template_id, position) is unique and not deferrable, so swapping two steps needs the
+  // old positions out of the way first.
+  if (keptSteps.length > 0) {
+    await tx
+      .update(builderTemplateSteps)
+      .set({ position: sql`${builderTemplateSteps.position} + 10000` })
+      .where(inArray(builderTemplateSteps.id, keptSteps));
+  }
+
+  const keptOptions = steps.flatMap((s) => s.options.flatMap((o) => (o.id && ownOptions.has(o.id) ? [o.id] : [])));
+  if (keptSteps.length > 0) {
+    await tx
+      .delete(builderStepOptions)
+      .where(
+        and(
+          inArray(builderStepOptions.stepId, keptSteps),
+          keptOptions.length > 0 ? notInArray(builderStepOptions.id, keptOptions) : undefined,
+        ),
+      );
+  }
+
+  for (const step of steps) {
+    const values = {
+      position: step.position,
+      title: step.title,
+      note: step.note || null,
+      minChoices: step.minChoices,
+      maxChoices: step.maxChoices,
+      stepKind: step.stepKind,
+    };
+    let stepId = step.id && ownSteps.has(step.id) ? step.id : undefined;
+    if (stepId) {
+      await tx.update(builderTemplateSteps).set(values).where(eq(builderTemplateSteps.id, stepId));
+    } else {
+      const [row] = await tx
+        .insert(builderTemplateSteps)
+        .values({ ...values, templateId })
+        .returning({ id: builderTemplateSteps.id });
+      if (!row) throw new Error('builder step insert returned no row');
+      stepId = row.id;
     }
-  }
-  
-  return template!.id;
-}
 
-export async function updateBuilderTemplate(id: string, body: UpdateBuilderTemplateBody, tx: Tx): Promise<void> {
-  await tx.update(builderTemplates).set({
-    handle: body.handle,
-    name: body.name,
-    basePricePaise: body.basePricePaise,
-    maxWeightGrams: body.maxWeightGrams,
-    status: body.status,
-    updatedAt: sql`NOW()`,
-  }).where(eq(builderTemplates.id, id));
-  
-  if (body.steps) {
-    // Overwrite all steps for simplicity
-    await tx.delete(builderTemplateSteps).where(eq(builderTemplateSteps.templateId, id));
-    
-    for (const step of body.steps) {
-      const [stepRow] = await tx.insert(builderTemplateSteps).values({
-        templateId: id,
-        position: step.position,
-        title: step.title,
-        note: step.note ?? null,
-        minChoices: step.minChoices,
-        maxChoices: step.maxChoices,
-        stepKind: step.stepKind,
-      }).returning({ id: builderTemplateSteps.id });
-      
-      if (step.options && step.options.length > 0) {
-        const optionValues = step.options.map((opt: any) => ({
-          stepId: stepRow!.id,
-          hamperItemId: opt.hamperItemId ?? null,
-          variantId: opt.variantId ?? null,
-          packagingId: opt.packagingId ?? null,
-          label: opt.label,
-          pricePaise: opt.pricePaise,
-          weightGrams: opt.weightGrams ?? null,
-          position: opt.position,
-          isAvailable: opt.isAvailable,
-        }));
+    for (const option of step.options) {
+      const optionValues = {
+        stepId,
+        hamperItemId: option.hamperItemId ?? null,
+        variantId: option.variantId ?? null,
+        packagingId: option.packagingId ?? null,
+        label: option.label ?? null,
+        pricePaise: option.pricePaise ?? null,
+        weightGrams: option.weightGrams ?? null,
+        slotsUsed: option.slotsUsed,
+        position: option.position,
+        isAvailable: option.isAvailable,
+      };
+      if (option.id && ownOptions.has(option.id)) {
+        await tx.update(builderStepOptions).set(optionValues).where(eq(builderStepOptions.id, option.id));
+      } else {
         await tx.insert(builderStepOptions).values(optionValues);
       }
     }
@@ -164,8 +157,10 @@ export async function updateBuilderTemplate(id: string, body: UpdateBuilderTempl
 }
 
 export async function softDeleteBuilderTemplate(id: string): Promise<boolean> {
-  const result = await db.update(builderTemplates)
-    .set({ deletedAt: sql`NOW()`, updatedAt: sql`NOW()` })
-    .where(and(eq(builderTemplates.id, id), sql`deleted_at IS NULL`));
-  return (result.rowCount ?? 0) > 0;
+  const rows = await db
+    .update(builderTemplates)
+    .set({ deletedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(builderTemplates.id, id), isNull(builderTemplates.deletedAt)))
+    .returning({ id: builderTemplates.id });
+  return rows.length > 0;
 }

@@ -22920,7 +22920,7 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
                 "type": "object",
                 "properties": {
@@ -22959,11 +22959,61 @@
                       }
                     ]
                   },
+                  "mediaId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Photo. Shown to shoppers in the hamper builder, the cart and the order."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400,
+                        "description": "Description. Shown under “View details” in the hamper builder."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pricePaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "Selling price. What the customer pays in a hamper, GST included. Without it the item cannot be sold. Integer paise — 149900 is ₹1,499.00."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "costPaise": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991,
                     "description": "Cost. What we pay, not what we charge. Integer paise — 149900 is ₹1,499.00."
+                  },
+                  "packSize": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Pack size. For example “Set of 4” or “100 g pouch”."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "unit": {
                     "type": "string",
@@ -23047,6 +23097,10 @@
                       "inactive"
                     ],
                     "description": "Status."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
                   }
                 },
                 "required": [
@@ -23906,7 +23960,7 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
                 "type": "object",
                 "properties": {
@@ -23959,6 +24013,44 @@
                       }
                     ]
                   },
+                  "mediaId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Photo. Shown to shoppers in the hamper builder, the cart and the order."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400,
+                        "description": "Description. Shown under “View details” in the hamper builder."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pricePaise": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991,
+                        "description": "Selling price. What the customer pays in a hamper, GST included. Without it the item cannot be sold. Integer paise — 149900 is ₹1,499.00."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "costPaise": {
                     "anyOf": [
                       {
@@ -23966,6 +24058,18 @@
                         "minimum": 0,
                         "maximum": 9007199254740991,
                         "description": "Cost. What we pay, not what we charge. Integer paise — 149900 is ₹1,499.00."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "packSize": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Pack size. For example “Set of 4” or “100 g pouch”."
                       },
                       {
                         "type": "null"
@@ -24068,6 +24172,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
                   }
                 },
                 "additionalProperties": false
@@ -27324,19 +27432,44 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
                 "type": "object",
                 "properties": {
                   "handle": {
                     "type": "string",
                     "maxLength": 120,
-                    "description": "Handle. Lowercase, hyphenated. Unique among live templates."
+                    "description": "Handle. Lowercase, hyphenated. Unique among live boxes."
                   },
                   "name": {
                     "type": "string",
                     "maxLength": 160,
-                    "description": "Template."
+                    "description": "Box name."
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400,
+                        "description": "Description. One or two lines shown on the box card."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mediaId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Box photo. Shown on the box card, in the preview, in the cart and on the order."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "basePricePaise": {
                     "anyOf": [
@@ -27344,7 +27477,46 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Base price. Before any item the customer adds. Integer paise — 149900 is ₹1,499.00."
+                        "description": "Base price. The box alone, before any item the customer adds. Integer paise — 149900 is ₹1,499.00."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "slotCapacity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Slots. How many slots the box has. The website and checkout never accept more."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Display order. Lowest first on the website."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "emptyWeightGrams": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Empty box weight (g). Box and filler. Adds the packed weight to the customer summary."
                       },
                       {
                         "type": "null"
@@ -27357,7 +27529,32 @@
                         "type": "integer",
                         "minimum": -2147483648,
                         "maximum": 2147483647,
-                        "description": "Max weight (g). Courier ceiling for the finished hamper. Null means unlimited."
+                        "description": "Max weight (g). Courier ceiling for the finished hamper. Empty means unlimited."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "packagingId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Box stock. Optional. Choose a packaging item to count this box as stock."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hsnCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12,
+                        "description": "Box HSN code. Must already exist in the HSN table."
                       },
                       {
                         "type": "null"
@@ -27372,6 +27569,10 @@
                       "archived"
                     ],
                     "description": "Status."
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
                   }
                 },
                 "required": [
@@ -28229,7 +28430,7 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
                 "type": "object",
                 "properties": {
@@ -28238,7 +28439,7 @@
                       {
                         "type": "string",
                         "maxLength": 120,
-                        "description": "Handle. Lowercase, hyphenated. Unique among live templates."
+                        "description": "Handle. Lowercase, hyphenated. Unique among live boxes."
                       },
                       {
                         "type": "null"
@@ -28250,7 +28451,32 @@
                       {
                         "type": "string",
                         "maxLength": 160,
-                        "description": "Template."
+                        "description": "Box name."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400,
+                        "description": "Description. One or two lines shown on the box card."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mediaId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Box photo. Shown on the box card, in the preview, in the cart and on the order."
                       },
                       {
                         "type": "null"
@@ -28263,7 +28489,46 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "Base price. Before any item the customer adds. Integer paise — 149900 is ₹1,499.00."
+                        "description": "Base price. The box alone, before any item the customer adds. Integer paise — 149900 is ₹1,499.00."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "slotCapacity": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Slots. How many slots the box has. The website and checkout never accept more."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Display order. Lowest first on the website."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "emptyWeightGrams": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647,
+                        "description": "Empty box weight (g). Box and filler. Adds the packed weight to the customer summary."
                       },
                       {
                         "type": "null"
@@ -28276,7 +28541,32 @@
                         "type": "integer",
                         "minimum": -2147483648,
                         "maximum": 2147483647,
-                        "description": "Max weight (g). Courier ceiling for the finished hamper. Null means unlimited."
+                        "description": "Max weight (g). Courier ceiling for the finished hamper. Empty means unlimited."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "packagingId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "description": "Box stock. Optional. Choose a packaging item to count this box as stock."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hsnCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12,
+                        "description": "Box HSN code. Must already exist in the HSN table."
                       },
                       {
                         "type": "null"
@@ -28298,6 +28588,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
                   }
                 },
                 "additionalProperties": false
@@ -93014,6 +93308,7 @@
             "name": "q",
             "in": "query",
             "required": false,
+            "description": "Matches the name or the handle.",
             "schema": {
               "type": "string"
             }
@@ -93022,6 +93317,7 @@
             "name": "status",
             "in": "query",
             "required": false,
+            "description": "Filter by status.",
             "schema": {
               "type": "string",
               "enum": [
@@ -93057,18 +93353,78 @@
                           "id": {
                             "type": "string",
                             "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Box id."
                           },
                           "handle": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "URL slug."
                           },
                           "name": {
-                            "type": "string"
+                            "type": "string",
+                            "description": "Box name."
+                          },
+                          "description": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Short description."
+                          },
+                          "mediaId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Photograph."
                           },
                           "basePricePaise": {
                             "type": "integer",
                             "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                            "maximum": 9007199254740991,
+                            "description": "Price of the box alone."
+                          },
+                          "slotCapacity": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Slots, or null when not set yet."
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Order on the website."
+                          },
+                          "emptyWeightGrams": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Empty box with its filler."
                           },
                           "maxWeightGrams": {
                             "anyOf": [
@@ -93080,7 +93436,32 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "Heaviest the packed hamper may be."
+                          },
+                          "packagingId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Packaging counted as stock for this box."
+                          },
+                          "hsnCode": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "HSN code of the box."
                           },
                           "status": {
                             "type": "string",
@@ -93088,25 +93469,35 @@
                               "live",
                               "draft",
                               "archived"
-                            ]
+                            ],
+                            "description": "Only `live` boxes are on the website."
                           },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                            "description": "ISO-8601."
                           },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                            "description": "ISO-8601."
                           }
                         },
                         "required": [
                           "id",
                           "handle",
                           "name",
+                          "description",
+                          "mediaId",
                           "basePricePaise",
+                          "slotCapacity",
+                          "position",
+                          "emptyWeightGrams",
                           "maxWeightGrams",
+                          "packagingId",
+                          "hsnCode",
                           "status",
                           "createdAt",
                           "updatedAt"
@@ -93212,23 +93603,111 @@
                 "properties": {
                   "handle": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "Lowercase, hyphenated. Unique."
                   },
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "description": "Box name."
+                  },
+                  "description": {
+                    "description": "One or two lines about the box.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mediaId": {
+                    "description": "Photograph of the box, from the media library.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "basePricePaise": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "Price of the box alone, GST-inclusive, in paise."
                   },
-                  "maxWeightGrams": {
+                  "slotCapacity": {
+                    "description": "How many slots the box has.",
                     "anyOf": [
                       {
                         "type": "integer",
-                        "minimum": -9007199254740991,
+                        "minimum": 1,
+                        "maximum": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "description": "Order on the website, lowest first.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "emptyWeightGrams": {
+                    "description": "Empty box with its filler, in grams.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
                         "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxWeightGrams": {
+                    "description": "Heaviest the packed hamper may be.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "packagingId": {
+                    "description": "Packaging material to count as stock for this box.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hsnCode": {
+                    "description": "HSN code of the box itself.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12
                       },
                       {
                         "type": "null"
@@ -93237,6 +93716,7 @@
                   },
                   "status": {
                     "default": "draft",
+                    "description": "Only `live` boxes are on the website.",
                     "type": "string",
                     "enum": [
                       "live",
@@ -93246,28 +93726,36 @@
                   },
                   "steps": {
                     "default": [],
+                    "description": "The steps a shopper goes through, in order.",
+                    "maxItems": 12,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "id": {
+                          "description": "Send it to keep an existing step.",
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "position": {
                           "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "1-based step order. Unique within the box."
                         },
                         "title": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "description": "Step heading, e.g. `Treats & Confections`."
                         },
                         "note": {
+                          "description": "Helper copy under the heading.",
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "maxLength": 240
                             },
                             {
                               "type": "null"
@@ -93277,12 +93765,14 @@
                         "minChoices": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 9007199254740991
+                          "maximum": 50,
+                          "description": "0 makes the step optional."
                         },
                         "maxChoices": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991
+                          "maximum": 50,
+                          "description": "Most units a shopper can choose here."
                         },
                         "stepKind": {
                           "type": "string",
@@ -93291,19 +93781,23 @@
                             "items",
                             "personalisation",
                             "review"
-                          ]
+                          ],
+                          "description": "`items` steps fill slots. `packaging` steps do not."
                         },
                         "options": {
+                          "maxItems": 100,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "id": {
+                                "description": "Send it to keep an existing option. Carts refer to options by id.",
                                 "type": "string",
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
                               "hamperItemId": {
+                                "description": "The hamper item this option sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -93316,6 +93810,7 @@
                                 ]
                               },
                               "variantId": {
+                                "description": "Or the catalogue product variant it sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -93328,6 +93823,7 @@
                                 ]
                               },
                               "packagingId": {
+                                "description": "Or the packaging material it sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -93340,15 +93836,20 @@
                                 ]
                               },
                               "label": {
-                                "type": "string",
-                                "minLength": 1
+                                "description": "Overrides the item’s own name.",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "pricePaise": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "weightGrams": {
+                                "description": "Overrides the item’s own price for this box only. Null follows the item.",
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -93360,22 +93861,43 @@
                                   }
                                 ]
                               },
+                              "weightGrams": {
+                                "description": "Overrides the item’s own weight.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "slotsUsed": {
+                                "default": 1,
+                                "description": "Slots one unit takes up in the box.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                              },
                               "position": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                                "maximum": 9007199254740991,
+                                "description": "Display order within the step."
                               },
                               "isAvailable": {
                                 "default": true,
+                                "description": "False hides the option from sale without removing it.",
                                 "type": "boolean"
                               }
                             },
                             "required": [
-                              "label",
-                              "pricePaise",
                               "position"
                             ]
-                          }
+                          },
+                          "description": "What the step offers."
                         }
                       },
                       "required": [
@@ -93420,18 +93942,78 @@
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "Box id."
                         },
                         "handle": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "URL slug."
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Box name."
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Short description."
+                        },
+                        "mediaId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Photograph."
                         },
                         "basePricePaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                          "maximum": 9007199254740991,
+                          "description": "Price of the box alone."
+                        },
+                        "slotCapacity": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Slots, or null when not set yet."
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Order on the website."
+                        },
+                        "emptyWeightGrams": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Empty box with its filler."
                         },
                         "maxWeightGrams": {
                           "anyOf": [
@@ -93443,7 +94025,32 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Heaviest the packed hamper may be."
+                        },
+                        "packagingId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Packaging counted as stock for this box."
+                        },
+                        "hsnCode": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "HSN code of the box."
                         },
                         "status": {
                           "type": "string",
@@ -93451,17 +94058,20 @@
                             "live",
                             "draft",
                             "archived"
-                          ]
+                          ],
+                          "description": "Only `live` boxes are on the website."
                         },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "steps": {
                           "type": "array",
@@ -93471,16 +94081,18 @@
                               "id": {
                                 "type": "string",
                                 "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "Step id."
                               },
                               "position": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                                "maximum": 9007199254740991,
+                                "description": "Step order."
                               },
                               "title": {
                                 "type": "string",
-                                "minLength": 1
+                                "description": "Heading."
                               },
                               "note": {
                                 "anyOf": [
@@ -93490,17 +94102,20 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Helper copy."
                               },
                               "minChoices": {
                                 "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Fewest units."
                               },
                               "maxChoices": {
                                 "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Most units."
                               },
                               "stepKind": {
                                 "type": "string",
@@ -93509,7 +94124,8 @@
                                   "items",
                                   "personalisation",
                                   "review"
-                                ]
+                                ],
+                                "description": "What the step collects."
                               },
                               "options": {
                                 "type": "array",
@@ -93519,7 +94135,8 @@
                                     "id": {
                                       "type": "string",
                                       "format": "uuid",
-                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "Option id."
                                     },
                                     "hamperItemId": {
                                       "anyOf": [
@@ -93531,7 +94148,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Hamper item, or null."
                                     },
                                     "variantId": {
                                       "anyOf": [
@@ -93543,7 +94161,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Product variant, or null."
                                     },
                                     "packagingId": {
                                       "anyOf": [
@@ -93555,71 +94174,192 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Packaging material, or null."
                                     },
                                     "label": {
-                                      "type": "string",
-                                      "minLength": 1
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Name override, or null when it follows the item."
                                     },
                                     "pricePaise": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "weightGrams": {
                                       "anyOf": [
                                         {
                                           "type": "integer",
-                                          "minimum": 0,
+                                          "minimum": -9007199254740991,
                                           "maximum": 9007199254740991
                                         },
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Price override, or null when it follows the item."
+                                    },
+                                    "weightGrams": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Weight override, or null when it follows the item."
+                                    },
+                                    "slotsUsed": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Slots one unit takes up."
                                     },
                                     "position": {
                                       "type": "integer",
                                       "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
+                                      "maximum": 9007199254740991,
+                                      "description": "Display order."
                                     },
                                     "isAvailable": {
-                                      "default": true,
-                                      "type": "boolean"
+                                      "type": "boolean",
+                                      "description": "Switched on for this box."
+                                    },
+                                    "resolved": {
+                                      "type": "object",
+                                      "properties": {
+                                        "sku": {
+                                          "type": "string",
+                                          "description": "SKU of the item."
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "description": "Name shown to shoppers."
+                                        },
+                                        "pricePaise": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Price charged. Null means it has none and cannot be sold."
+                                        },
+                                        "weightGrams": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Weight used."
+                                        },
+                                        "imageUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Photograph shown, or null."
+                                        },
+                                        "availableQty": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991,
+                                          "description": "Units in stock."
+                                        },
+                                        "offered": {
+                                          "type": "boolean",
+                                          "description": "False when the option or the item behind it is switched off."
+                                        }
+                                      },
+                                      "required": [
+                                        "sku",
+                                        "label",
+                                        "pricePaise",
+                                        "weightGrams",
+                                        "imageUrl",
+                                        "availableQty",
+                                        "offered"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "What the website shows for this option right now."
                                     }
                                   },
                                   "required": [
+                                    "id",
+                                    "hamperItemId",
+                                    "variantId",
+                                    "packagingId",
                                     "label",
                                     "pricePaise",
+                                    "weightGrams",
+                                    "slotsUsed",
                                     "position",
-                                    "isAvailable"
+                                    "isAvailable",
+                                    "resolved"
                                   ],
                                   "additionalProperties": false
-                                }
+                                },
+                                "description": "What it offers."
                               }
                             },
                             "required": [
+                              "id",
                               "position",
                               "title",
+                              "note",
                               "minChoices",
                               "maxChoices",
                               "stepKind",
                               "options"
                             ],
                             "additionalProperties": false
-                          }
+                          },
+                          "description": "The steps, in order."
+                        },
+                        "setupProblems": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Why the website does not offer this box yet, in plain words. Empty when it is ready."
                         }
                       },
                       "required": [
                         "id",
                         "handle",
                         "name",
+                        "description",
+                        "mediaId",
                         "basePricePaise",
+                        "slotCapacity",
+                        "position",
+                        "emptyWeightGrams",
                         "maxWeightGrams",
+                        "packagingId",
+                        "hsnCode",
                         "status",
                         "createdAt",
                         "updatedAt",
-                        "steps"
+                        "steps",
+                        "setupProblems"
                       ],
                       "additionalProperties": false
                     }
@@ -93708,18 +94448,78 @@
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "Box id."
                         },
                         "handle": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "URL slug."
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Box name."
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Short description."
+                        },
+                        "mediaId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Photograph."
                         },
                         "basePricePaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                          "maximum": 9007199254740991,
+                          "description": "Price of the box alone."
+                        },
+                        "slotCapacity": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Slots, or null when not set yet."
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Order on the website."
+                        },
+                        "emptyWeightGrams": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Empty box with its filler."
                         },
                         "maxWeightGrams": {
                           "anyOf": [
@@ -93731,7 +94531,32 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Heaviest the packed hamper may be."
+                        },
+                        "packagingId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Packaging counted as stock for this box."
+                        },
+                        "hsnCode": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "HSN code of the box."
                         },
                         "status": {
                           "type": "string",
@@ -93739,17 +94564,20 @@
                             "live",
                             "draft",
                             "archived"
-                          ]
+                          ],
+                          "description": "Only `live` boxes are on the website."
                         },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "steps": {
                           "type": "array",
@@ -93759,16 +94587,18 @@
                               "id": {
                                 "type": "string",
                                 "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "Step id."
                               },
                               "position": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                                "maximum": 9007199254740991,
+                                "description": "Step order."
                               },
                               "title": {
                                 "type": "string",
-                                "minLength": 1
+                                "description": "Heading."
                               },
                               "note": {
                                 "anyOf": [
@@ -93778,17 +94608,20 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Helper copy."
                               },
                               "minChoices": {
                                 "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Fewest units."
                               },
                               "maxChoices": {
                                 "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Most units."
                               },
                               "stepKind": {
                                 "type": "string",
@@ -93797,7 +94630,8 @@
                                   "items",
                                   "personalisation",
                                   "review"
-                                ]
+                                ],
+                                "description": "What the step collects."
                               },
                               "options": {
                                 "type": "array",
@@ -93807,7 +94641,8 @@
                                     "id": {
                                       "type": "string",
                                       "format": "uuid",
-                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "Option id."
                                     },
                                     "hamperItemId": {
                                       "anyOf": [
@@ -93819,7 +94654,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Hamper item, or null."
                                     },
                                     "variantId": {
                                       "anyOf": [
@@ -93831,7 +94667,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Product variant, or null."
                                     },
                                     "packagingId": {
                                       "anyOf": [
@@ -93843,71 +94680,192 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Packaging material, or null."
                                     },
                                     "label": {
-                                      "type": "string",
-                                      "minLength": 1
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Name override, or null when it follows the item."
                                     },
                                     "pricePaise": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "weightGrams": {
                                       "anyOf": [
                                         {
                                           "type": "integer",
-                                          "minimum": 0,
+                                          "minimum": -9007199254740991,
                                           "maximum": 9007199254740991
                                         },
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Price override, or null when it follows the item."
+                                    },
+                                    "weightGrams": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Weight override, or null when it follows the item."
+                                    },
+                                    "slotsUsed": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Slots one unit takes up."
                                     },
                                     "position": {
                                       "type": "integer",
                                       "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
+                                      "maximum": 9007199254740991,
+                                      "description": "Display order."
                                     },
                                     "isAvailable": {
-                                      "default": true,
-                                      "type": "boolean"
+                                      "type": "boolean",
+                                      "description": "Switched on for this box."
+                                    },
+                                    "resolved": {
+                                      "type": "object",
+                                      "properties": {
+                                        "sku": {
+                                          "type": "string",
+                                          "description": "SKU of the item."
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "description": "Name shown to shoppers."
+                                        },
+                                        "pricePaise": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Price charged. Null means it has none and cannot be sold."
+                                        },
+                                        "weightGrams": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Weight used."
+                                        },
+                                        "imageUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Photograph shown, or null."
+                                        },
+                                        "availableQty": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991,
+                                          "description": "Units in stock."
+                                        },
+                                        "offered": {
+                                          "type": "boolean",
+                                          "description": "False when the option or the item behind it is switched off."
+                                        }
+                                      },
+                                      "required": [
+                                        "sku",
+                                        "label",
+                                        "pricePaise",
+                                        "weightGrams",
+                                        "imageUrl",
+                                        "availableQty",
+                                        "offered"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "What the website shows for this option right now."
                                     }
                                   },
                                   "required": [
+                                    "id",
+                                    "hamperItemId",
+                                    "variantId",
+                                    "packagingId",
                                     "label",
                                     "pricePaise",
+                                    "weightGrams",
+                                    "slotsUsed",
                                     "position",
-                                    "isAvailable"
+                                    "isAvailable",
+                                    "resolved"
                                   ],
                                   "additionalProperties": false
-                                }
+                                },
+                                "description": "What it offers."
                               }
                             },
                             "required": [
+                              "id",
                               "position",
                               "title",
+                              "note",
                               "minChoices",
                               "maxChoices",
                               "stepKind",
                               "options"
                             ],
                             "additionalProperties": false
-                          }
+                          },
+                          "description": "The steps, in order."
+                        },
+                        "setupProblems": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Why the website does not offer this box yet, in plain words. Empty when it is ready."
                         }
                       },
                       "required": [
                         "id",
                         "handle",
                         "name",
+                        "description",
+                        "mediaId",
                         "basePricePaise",
+                        "slotCapacity",
+                        "position",
+                        "emptyWeightGrams",
                         "maxWeightGrams",
+                        "packagingId",
+                        "hsnCode",
                         "status",
                         "createdAt",
                         "updatedAt",
-                        "steps"
+                        "steps",
+                        "setupProblems"
                       ],
                       "additionalProperties": false
                     }
@@ -93960,6 +94918,7 @@
       "patch": {
         "operationId": "adminUpdateHamperBuilderTemplate",
         "summary": "Update BYOH template",
+        "description": "Omitted fields stay as they are. `steps`, when sent, replaces the whole set: send the `id` of every step and option you keep, because shoppers’ saved hampers refer to them. A box that would be live with rules nobody can satisfy is refused with 422 and nothing is saved.",
         "tags": [
           "Admin BYOH templates"
         ],
@@ -93984,22 +94943,72 @@
                 "properties": {
                   "handle": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "Lowercase, hyphenated. Unique."
                   },
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "description": "Box name."
+                  },
+                  "description": {
+                    "description": "One or two lines about the box.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 400
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "mediaId": {
+                    "description": "Photograph of the box, from the media library.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "basePricePaise": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 9007199254740991
+                    "maximum": 9007199254740991,
+                    "description": "Price of the box alone, GST-inclusive, in paise."
                   },
-                  "maxWeightGrams": {
+                  "slotCapacity": {
+                    "description": "How many slots the box has.",
                     "anyOf": [
                       {
                         "type": "integer",
-                        "minimum": -9007199254740991,
+                        "minimum": 1,
+                        "maximum": 50
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "description": "Order on the website, lowest first.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "emptyWeightGrams": {
+                    "description": "Empty box with its filler, in grams.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
                         "maximum": 9007199254740991
                       },
                       {
@@ -94007,8 +95016,45 @@
                       }
                     ]
                   },
+                  "maxWeightGrams": {
+                    "description": "Heaviest the packed hamper may be.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "packagingId": {
+                    "description": "Packaging material to count as stock for this box.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hsnCode": {
+                    "description": "HSN code of the box itself.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "status": {
-                    "default": "draft",
                     "type": "string",
                     "enum": [
                       "live",
@@ -94017,29 +95063,35 @@
                     ]
                   },
                   "steps": {
-                    "default": [],
+                    "maxItems": 12,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "id": {
+                          "description": "Send it to keep an existing step.",
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "position": {
                           "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "1-based step order. Unique within the box."
                         },
                         "title": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "description": "Step heading, e.g. `Treats & Confections`."
                         },
                         "note": {
+                          "description": "Helper copy under the heading.",
                           "anyOf": [
                             {
-                              "type": "string"
+                              "type": "string",
+                              "maxLength": 240
                             },
                             {
                               "type": "null"
@@ -94049,12 +95101,14 @@
                         "minChoices": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 9007199254740991
+                          "maximum": 50,
+                          "description": "0 makes the step optional."
                         },
                         "maxChoices": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 9007199254740991
+                          "maximum": 50,
+                          "description": "Most units a shopper can choose here."
                         },
                         "stepKind": {
                           "type": "string",
@@ -94063,19 +95117,23 @@
                             "items",
                             "personalisation",
                             "review"
-                          ]
+                          ],
+                          "description": "`items` steps fill slots. `packaging` steps do not."
                         },
                         "options": {
+                          "maxItems": 100,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "id": {
+                                "description": "Send it to keep an existing option. Carts refer to options by id.",
                                 "type": "string",
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                               },
                               "hamperItemId": {
+                                "description": "The hamper item this option sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -94088,6 +95146,7 @@
                                 ]
                               },
                               "variantId": {
+                                "description": "Or the catalogue product variant it sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -94100,6 +95159,7 @@
                                 ]
                               },
                               "packagingId": {
+                                "description": "Or the packaging material it sells.",
                                 "anyOf": [
                                   {
                                     "type": "string",
@@ -94112,15 +95172,20 @@
                                 ]
                               },
                               "label": {
-                                "type": "string",
-                                "minLength": 1
+                                "description": "Overrides the item’s own name.",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 160
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "pricePaise": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
-                              },
-                              "weightGrams": {
+                                "description": "Overrides the item’s own price for this box only. Null follows the item.",
                                 "anyOf": [
                                   {
                                     "type": "integer",
@@ -94132,22 +95197,43 @@
                                   }
                                 ]
                               },
+                              "weightGrams": {
+                                "description": "Overrides the item’s own weight.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "slotsUsed": {
+                                "default": 1,
+                                "description": "Slots one unit takes up in the box.",
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 50
+                              },
                               "position": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                                "maximum": 9007199254740991,
+                                "description": "Display order within the step."
                               },
                               "isAvailable": {
                                 "default": true,
+                                "description": "False hides the option from sale without removing it.",
                                 "type": "boolean"
                               }
                             },
                             "required": [
-                              "label",
-                              "pricePaise",
                               "position"
                             ]
-                          }
+                          },
+                          "description": "What the step offers."
                         }
                       },
                       "required": [
@@ -94158,7 +95244,8 @@
                         "stepKind",
                         "options"
                       ]
-                    }
+                    },
+                    "description": "Replaces every step. Omit to leave them alone."
                   }
                 }
               }
@@ -94187,18 +95274,78 @@
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "Box id."
                         },
                         "handle": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "URL slug."
                         },
                         "name": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Box name."
+                        },
+                        "description": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Short description."
+                        },
+                        "mediaId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Photograph."
                         },
                         "basePricePaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                          "maximum": 9007199254740991,
+                          "description": "Price of the box alone."
+                        },
+                        "slotCapacity": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Slots, or null when not set yet."
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Order on the website."
+                        },
+                        "emptyWeightGrams": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Empty box with its filler."
                         },
                         "maxWeightGrams": {
                           "anyOf": [
@@ -94210,7 +95357,32 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Heaviest the packed hamper may be."
+                        },
+                        "packagingId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Packaging counted as stock for this box."
+                        },
+                        "hsnCode": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "HSN code of the box."
                         },
                         "status": {
                           "type": "string",
@@ -94218,17 +95390,20 @@
                             "live",
                             "draft",
                             "archived"
-                          ]
+                          ],
+                          "description": "Only `live` boxes are on the website."
                         },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+                          "description": "ISO-8601."
                         },
                         "steps": {
                           "type": "array",
@@ -94238,16 +95413,18 @@
                               "id": {
                                 "type": "string",
                                 "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "description": "Step id."
                               },
                               "position": {
                                 "type": "integer",
                                 "minimum": -9007199254740991,
-                                "maximum": 9007199254740991
+                                "maximum": 9007199254740991,
+                                "description": "Step order."
                               },
                               "title": {
                                 "type": "string",
-                                "minLength": 1
+                                "description": "Heading."
                               },
                               "note": {
                                 "anyOf": [
@@ -94257,17 +95434,20 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Helper copy."
                               },
                               "minChoices": {
                                 "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Fewest units."
                               },
                               "maxChoices": {
                                 "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Most units."
                               },
                               "stepKind": {
                                 "type": "string",
@@ -94276,7 +95456,8 @@
                                   "items",
                                   "personalisation",
                                   "review"
-                                ]
+                                ],
+                                "description": "What the step collects."
                               },
                               "options": {
                                 "type": "array",
@@ -94286,7 +95467,8 @@
                                     "id": {
                                       "type": "string",
                                       "format": "uuid",
-                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                      "description": "Option id."
                                     },
                                     "hamperItemId": {
                                       "anyOf": [
@@ -94298,7 +95480,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Hamper item, or null."
                                     },
                                     "variantId": {
                                       "anyOf": [
@@ -94310,7 +95493,8 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Product variant, or null."
                                     },
                                     "packagingId": {
                                       "anyOf": [
@@ -94322,71 +95506,192 @@
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Packaging material, or null."
                                     },
                                     "label": {
-                                      "type": "string",
-                                      "minLength": 1
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Name override, or null when it follows the item."
                                     },
                                     "pricePaise": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "weightGrams": {
                                       "anyOf": [
                                         {
                                           "type": "integer",
-                                          "minimum": 0,
+                                          "minimum": -9007199254740991,
                                           "maximum": 9007199254740991
                                         },
                                         {
                                           "type": "null"
                                         }
-                                      ]
+                                      ],
+                                      "description": "Price override, or null when it follows the item."
+                                    },
+                                    "weightGrams": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Weight override, or null when it follows the item."
+                                    },
+                                    "slotsUsed": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991,
+                                      "description": "Slots one unit takes up."
                                     },
                                     "position": {
                                       "type": "integer",
                                       "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
+                                      "maximum": 9007199254740991,
+                                      "description": "Display order."
                                     },
                                     "isAvailable": {
-                                      "default": true,
-                                      "type": "boolean"
+                                      "type": "boolean",
+                                      "description": "Switched on for this box."
+                                    },
+                                    "resolved": {
+                                      "type": "object",
+                                      "properties": {
+                                        "sku": {
+                                          "type": "string",
+                                          "description": "SKU of the item."
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "description": "Name shown to shoppers."
+                                        },
+                                        "pricePaise": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Price charged. Null means it has none and cannot be sold."
+                                        },
+                                        "weightGrams": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Weight used."
+                                        },
+                                        "imageUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Photograph shown, or null."
+                                        },
+                                        "availableQty": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991,
+                                          "description": "Units in stock."
+                                        },
+                                        "offered": {
+                                          "type": "boolean",
+                                          "description": "False when the option or the item behind it is switched off."
+                                        }
+                                      },
+                                      "required": [
+                                        "sku",
+                                        "label",
+                                        "pricePaise",
+                                        "weightGrams",
+                                        "imageUrl",
+                                        "availableQty",
+                                        "offered"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "What the website shows for this option right now."
                                     }
                                   },
                                   "required": [
+                                    "id",
+                                    "hamperItemId",
+                                    "variantId",
+                                    "packagingId",
                                     "label",
                                     "pricePaise",
+                                    "weightGrams",
+                                    "slotsUsed",
                                     "position",
-                                    "isAvailable"
+                                    "isAvailable",
+                                    "resolved"
                                   ],
                                   "additionalProperties": false
-                                }
+                                },
+                                "description": "What it offers."
                               }
                             },
                             "required": [
+                              "id",
                               "position",
                               "title",
+                              "note",
                               "minChoices",
                               "maxChoices",
                               "stepKind",
                               "options"
                             ],
                             "additionalProperties": false
-                          }
+                          },
+                          "description": "The steps, in order."
+                        },
+                        "setupProblems": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Why the website does not offer this box yet, in plain words. Empty when it is ready."
                         }
                       },
                       "required": [
                         "id",
                         "handle",
                         "name",
+                        "description",
+                        "mediaId",
                         "basePricePaise",
+                        "slotCapacity",
+                        "position",
+                        "emptyWeightGrams",
                         "maxWeightGrams",
+                        "packagingId",
+                        "hsnCode",
                         "status",
                         "createdAt",
                         "updatedAt",
-                        "steps"
+                        "steps",
+                        "setupProblems"
                       ],
                       "additionalProperties": false
                     }
@@ -94420,14 +95725,7 @@
             "description": "Template not found."
           },
           "422": {
-            "description": "Validation failed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
+            "description": "A step or option is invalid, or the box cannot go live as configured."
           }
         },
         "security": [
@@ -102752,6 +104050,206 @@
                                 ],
                                 "description": "Variant, or null for a built hamper."
                               },
+                              "hamper": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "templateId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "Box (builder template) id."
+                                      },
+                                      "templateHandle": {
+                                        "type": "string",
+                                        "description": "Box handle."
+                                      },
+                                      "boxName": {
+                                        "type": "string",
+                                        "description": "Box name as the shopper saw it."
+                                      },
+                                      "boxImageUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Photograph of the box, or null."
+                                      },
+                                      "boxPricePaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Price of the box itself, GST-inclusive, in paise."
+                                      },
+                                      "slotCapacity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Slots the box has."
+                                      },
+                                      "slotsUsed": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Slots the chosen items take up."
+                                      },
+                                      "itemCount": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Units chosen, not counting wrapping."
+                                      },
+                                      "productWeightGrams": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Weight of the chosen products."
+                                      },
+                                      "packedWeightGrams": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Weight of box, filler and products. Null until the empty box has a recorded weight."
+                                      },
+                                      "components": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "optionId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "description": "Builder option the shopper chose."
+                                            },
+                                            "itemKey": {
+                                              "type": "string",
+                                              "description": "The stock item behind it: `item:<id>`, `variant:<id>` or `packaging:<id>`."
+                                            },
+                                            "stepTitle": {
+                                              "type": "string",
+                                              "description": "Step it was chosen in, e.g. `Treats & Confections`."
+                                            },
+                                            "sku": {
+                                              "type": "string",
+                                              "description": "SKU of the stock item. What the packer picks."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "Item name."
+                                            },
+                                            "packSize": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Pack size, e.g. `Set of 4`, or null."
+                                            },
+                                            "imageUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Photograph of the item, or null when staff have not added one."
+                                            },
+                                            "quantity": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Units in ONE hamper."
+                                            },
+                                            "slotsUsed": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Slots these units take up in the box."
+                                            },
+                                            "unitPricePaise": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Price of one unit, GST-inclusive, in paise."
+                                            },
+                                            "weightGrams": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Weight of one unit in grams, or null when not recorded."
+                                            }
+                                          },
+                                          "required": [
+                                            "optionId",
+                                            "itemKey",
+                                            "stepTitle",
+                                            "sku",
+                                            "label",
+                                            "packSize",
+                                            "imageUrl",
+                                            "quantity",
+                                            "slotsUsed",
+                                            "unitPricePaise",
+                                            "weightGrams"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "description": "Everything in the hamper, in step order."
+                                      }
+                                    },
+                                    "required": [
+                                      "templateId",
+                                      "templateHandle",
+                                      "boxName",
+                                      "boxImageUrl",
+                                      "boxPricePaise",
+                                      "slotCapacity",
+                                      "slotsUsed",
+                                      "itemCount",
+                                      "productWeightGrams",
+                                      "packedWeightGrams",
+                                      "components"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Set on a built hamper: the box and everything in it, as it was when the order was placed."
+                              },
                               "sku": {
                                 "type": "string",
                                 "description": "SKU snapshot."
@@ -102933,6 +104431,7 @@
                             "required": [
                               "id",
                               "variantId",
+                              "hamper",
                               "sku",
                               "title",
                               "variantLabel",
@@ -104229,6 +105728,206 @@
                                 ],
                                 "description": "Variant, or null for a built hamper."
                               },
+                              "hamper": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "templateId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "Box (builder template) id."
+                                      },
+                                      "templateHandle": {
+                                        "type": "string",
+                                        "description": "Box handle."
+                                      },
+                                      "boxName": {
+                                        "type": "string",
+                                        "description": "Box name as the shopper saw it."
+                                      },
+                                      "boxImageUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Photograph of the box, or null."
+                                      },
+                                      "boxPricePaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Price of the box itself, GST-inclusive, in paise."
+                                      },
+                                      "slotCapacity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Slots the box has."
+                                      },
+                                      "slotsUsed": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Slots the chosen items take up."
+                                      },
+                                      "itemCount": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Units chosen, not counting wrapping."
+                                      },
+                                      "productWeightGrams": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Weight of the chosen products."
+                                      },
+                                      "packedWeightGrams": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Weight of box, filler and products. Null until the empty box has a recorded weight."
+                                      },
+                                      "components": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "optionId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "description": "Builder option the shopper chose."
+                                            },
+                                            "itemKey": {
+                                              "type": "string",
+                                              "description": "The stock item behind it: `item:<id>`, `variant:<id>` or `packaging:<id>`."
+                                            },
+                                            "stepTitle": {
+                                              "type": "string",
+                                              "description": "Step it was chosen in, e.g. `Treats & Confections`."
+                                            },
+                                            "sku": {
+                                              "type": "string",
+                                              "description": "SKU of the stock item. What the packer picks."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "Item name."
+                                            },
+                                            "packSize": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Pack size, e.g. `Set of 4`, or null."
+                                            },
+                                            "imageUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Photograph of the item, or null when staff have not added one."
+                                            },
+                                            "quantity": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Units in ONE hamper."
+                                            },
+                                            "slotsUsed": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Slots these units take up in the box."
+                                            },
+                                            "unitPricePaise": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Price of one unit, GST-inclusive, in paise."
+                                            },
+                                            "weightGrams": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Weight of one unit in grams, or null when not recorded."
+                                            }
+                                          },
+                                          "required": [
+                                            "optionId",
+                                            "itemKey",
+                                            "stepTitle",
+                                            "sku",
+                                            "label",
+                                            "packSize",
+                                            "imageUrl",
+                                            "quantity",
+                                            "slotsUsed",
+                                            "unitPricePaise",
+                                            "weightGrams"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "description": "Everything in the hamper, in step order."
+                                      }
+                                    },
+                                    "required": [
+                                      "templateId",
+                                      "templateHandle",
+                                      "boxName",
+                                      "boxImageUrl",
+                                      "boxPricePaise",
+                                      "slotCapacity",
+                                      "slotsUsed",
+                                      "itemCount",
+                                      "productWeightGrams",
+                                      "packedWeightGrams",
+                                      "components"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Set on a built hamper: the box and everything in it, as it was when the order was placed."
+                              },
                               "sku": {
                                 "type": "string",
                                 "description": "SKU snapshot."
@@ -104410,6 +106109,7 @@
                             "required": [
                               "id",
                               "variantId",
+                              "hamper",
                               "sku",
                               "title",
                               "variantLabel",
@@ -105665,6 +107365,206 @@
                                 ],
                                 "description": "Variant, or null for a built hamper."
                               },
+                              "hamper": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "templateId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "description": "Box (builder template) id."
+                                      },
+                                      "templateHandle": {
+                                        "type": "string",
+                                        "description": "Box handle."
+                                      },
+                                      "boxName": {
+                                        "type": "string",
+                                        "description": "Box name as the shopper saw it."
+                                      },
+                                      "boxImageUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Photograph of the box, or null."
+                                      },
+                                      "boxPricePaise": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Price of the box itself, GST-inclusive, in paise."
+                                      },
+                                      "slotCapacity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Slots the box has."
+                                      },
+                                      "slotsUsed": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Slots the chosen items take up."
+                                      },
+                                      "itemCount": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Units chosen, not counting wrapping."
+                                      },
+                                      "productWeightGrams": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991,
+                                        "description": "Weight of the chosen products."
+                                      },
+                                      "packedWeightGrams": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Weight of box, filler and products. Null until the empty box has a recorded weight."
+                                      },
+                                      "components": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "optionId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                              "description": "Builder option the shopper chose."
+                                            },
+                                            "itemKey": {
+                                              "type": "string",
+                                              "description": "The stock item behind it: `item:<id>`, `variant:<id>` or `packaging:<id>`."
+                                            },
+                                            "stepTitle": {
+                                              "type": "string",
+                                              "description": "Step it was chosen in, e.g. `Treats & Confections`."
+                                            },
+                                            "sku": {
+                                              "type": "string",
+                                              "description": "SKU of the stock item. What the packer picks."
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "description": "Item name."
+                                            },
+                                            "packSize": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Pack size, e.g. `Set of 4`, or null."
+                                            },
+                                            "imageUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Photograph of the item, or null when staff have not added one."
+                                            },
+                                            "quantity": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Units in ONE hamper."
+                                            },
+                                            "slotsUsed": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Slots these units take up in the box."
+                                            },
+                                            "unitPricePaise": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991,
+                                              "description": "Price of one unit, GST-inclusive, in paise."
+                                            },
+                                            "weightGrams": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": -9007199254740991,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ],
+                                              "description": "Weight of one unit in grams, or null when not recorded."
+                                            }
+                                          },
+                                          "required": [
+                                            "optionId",
+                                            "itemKey",
+                                            "stepTitle",
+                                            "sku",
+                                            "label",
+                                            "packSize",
+                                            "imageUrl",
+                                            "quantity",
+                                            "slotsUsed",
+                                            "unitPricePaise",
+                                            "weightGrams"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "description": "Everything in the hamper, in step order."
+                                      }
+                                    },
+                                    "required": [
+                                      "templateId",
+                                      "templateHandle",
+                                      "boxName",
+                                      "boxImageUrl",
+                                      "boxPricePaise",
+                                      "slotCapacity",
+                                      "slotsUsed",
+                                      "itemCount",
+                                      "productWeightGrams",
+                                      "packedWeightGrams",
+                                      "components"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Set on a built hamper: the box and everything in it, as it was when the order was placed."
+                              },
                               "sku": {
                                 "type": "string",
                                 "description": "SKU snapshot."
@@ -105846,6 +107746,7 @@
                             "required": [
                               "id",
                               "variantId",
+                              "hamper",
                               "sku",
                               "title",
                               "variantLabel",

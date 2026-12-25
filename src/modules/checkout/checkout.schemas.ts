@@ -48,7 +48,7 @@ export const mobile = z
 
 export const pricedLine = z.object({
   lineId: z.string().describe('`cart_lines.id` while quoting; `order_lines.id` once the order exists.'),
-  variantId: z.uuid().describe('The stock-bearing variant this line sells.'),
+  variantId: z.uuid().nullable().describe('The stock-bearing variant this line sells, or null for a built hamper.'),
   quantity: z.number().int().describe('Units of the variant on this line.'),
   unitPricePaise: z
     .number()

@@ -79,8 +79,9 @@ export const PERSONALISATION_LIMITS = {
 export type PricedLineInput = {
   /** `cart_lines.id` or, for a direct quote, any stable key. */
   lineId: string;
-  variantId: string;
-  productId: string;
+  /** NULL on a built hamper. A product- or collection-scoped coupon then never matches it. */
+  variantId: string | null;
+  productId: string | null;
   /** Used for coupon scoping (`coupon_scope.collection_id`). */
   collectionIds: readonly string[];
   quantity: number;
@@ -145,7 +146,7 @@ export type PricingInput = {
 
 export type PricedLine = {
   lineId: string;
-  variantId: string;
+  variantId: string | null;
   quantity: number;
   unitPricePaise: Paise;
   addOnsPaise: Paise;
@@ -218,12 +219,12 @@ export function splitInclusiveTax(
 }
 
 const lineIsEligible = (line: PricedLineInput, coupon: CouponRow): boolean => {
-  if (coupon.excludedProductIds.includes(line.productId)) return false;
+  if (line.productId !== null && coupon.excludedProductIds.includes(line.productId)) return false;
   if (line.collectionIds.some((c) => coupon.excludedCollectionIds.includes(c))) return false;
 
   switch (coupon.appliesTo) {
     case 'products':
-      return coupon.scopeProductIds.includes(line.productId);
+      return line.productId !== null && coupon.scopeProductIds.includes(line.productId);
     case 'collections':
       return line.collectionIds.some((c) => coupon.scopeCollectionIds.includes(c));
     case 'all':

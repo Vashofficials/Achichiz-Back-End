@@ -8,6 +8,7 @@
  */
 
 import { z } from 'zod';
+import { hamperSnapshot } from '../hamper/hamper.schemas.js';
 import { listQuery } from '../../lib/pagination.js';
 import {
   ORDER_CHANNELS,
@@ -171,6 +172,9 @@ const timelineEvent = z.object({
 const orderLineView = z.object({
   id: z.uuid().describe('Line id.'),
   variantId: z.uuid().nullable().describe('Variant, or null for a built hamper.'),
+  hamper: hamperSnapshot
+    .nullable()
+    .describe('Set on a built hamper: the box and everything in it, as it was when the order was placed.'),
   sku: z.string().describe('SKU snapshot.'),
   title: z.string().describe('Title snapshot.'),
   variantLabel: z.string().nullable().describe('Variant label snapshot.'),

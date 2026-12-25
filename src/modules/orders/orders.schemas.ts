@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { hamperSnapshot } from '../hamper/hamper.schemas.js';
 import { paginationQuery } from '../../lib/pagination.js';
 import { ORDER_STATUSES } from '../../db/schema/index.js';
 import { TRACKING_STAGES } from './orders.state.js';
@@ -64,6 +65,9 @@ export const orderLineAddOnView = z.object({
 export const orderLineView = z.object({
   id: z.uuid().describe('Order line id.'),
   variantId: z.uuid().nullable().describe('Variant id, or null for a built hamper.'),
+  hamper: hamperSnapshot
+    .nullable()
+    .describe('Set on a built hamper: the box and everything in it, as it was when the order was placed.'),
   sku: z.string().describe('SKU snapshot taken at order time. The catalogue may have moved on.'),
   title: z.string().describe('Product title snapshot.'),
   variantLabel: z.string().nullable().describe('Variant label snapshot, e.g. `Signature`.'),

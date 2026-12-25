@@ -29,8 +29,11 @@ import {
   type PricedLineInput,
   type ShippingConfig,
 } from '../checkout/checkout.pricing.js';
+import { db } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import { getDeliveryPricing, type DeliveryPricing } from '../admin-settings/admin-settings.service.js';
+import * as hampers from '../hamper/hamper.service.js';
+import { plural, type HamperEvaluation, type HamperSelection } from '../hamper/hamper.rules.js';
 import * as repo from './cart.repository.js';
 import type { CartResponse, CartLineResponse } from './cart.schemas.js';
 
@@ -170,7 +173,12 @@ export async function resolveOwnedCart(
   }
 
   // Purge any discontinued / unsellable lines so checkout is never blocked by dead items.
-  const lines = await repo.findPricingLines(cart.id);
+  // A built hamper is never purged: the shopper put it together by hand, so checkout says
+  // what is wrong with it and lets them fix it instead of throwing it away.
+  const [lines, hamperLines] = await Promise.all([
+    repo.findPricingLines(cart.id),
+    repo.findHamperLines(cart.id),
+  ]);
   const dead = lines.filter((l) => !l.sellable);
   if (dead.length > 0) {
     for (const d of dead) {
@@ -179,7 +187,7 @@ export async function resolveOwnedCart(
     await repo.touchCart(cart.id);
   }
 
-  const remaining = lines.length - dead.length;
+  const remaining = lines.length - dead.length + hamperLines.length;
   if (remaining <= 0) {
     throw new UnprocessableError('Your cart is empty.', 'cart_empty');
   }
@@ -198,9 +206,14 @@ function assertOpen(cart: repo.CartRow): void {
 
 /* -------------------------------------------------------------- pricing */
 
+/** The box, its live options and what the rules say about the shopper's choice. */
+export type CartHamperState = { def: hampers.HamperDefinition; evaluation: HamperEvaluation };
+
+export type CartLineState = repo.CartPricingLineRow & { hamper: CartHamperState | null };
+
 export type CartState = {
   cart: repo.CartRow;
-  lines: repo.CartPricingLineRow[];
+  lines: CartLineState[];
   addOnsByLine: Map<string, repo.CartLineAddOnRow[]>;
   coupon: repo.CouponRowWithScope | null;
   breakdown: PriceBreakdown;
@@ -312,6 +325,59 @@ export async function assertCouponRedeemable(
 }
 
 /**
+ * Built hampers as cart lines.
+ *
+ * Re-evaluated from the live box and its live options on every read, exactly as
+ * a product line is re-priced from its live variant. `sellable: false` means the
+ * hamper has to be changed before it can be ordered; running short of one item
+ * shows up as `availableQty` instead, the same way it does for a product.
+ */
+async function loadHamperLines(cartId: string): Promise<CartLineState[]> {
+  const rows = await repo.findHamperLines(cartId);
+  if (rows.length === 0) return [];
+  const defs = await hampers.loadDefinitions(rows.map((r) => r.templateId));
+
+  return rows.flatMap((row) => {
+    const def = defs.get(row.templateId);
+    // `builder_template_id` is a foreign key, so the box is always there.
+    if (!def) return [];
+    const evaluation = hampers.evaluate(def, hampers.readStoredConfig(row.config), row.quantity);
+    return [
+      {
+        id: row.id,
+        lineKey: row.lineKey,
+        variantId: null,
+        productId: null,
+        productHandle: null,
+        title: hampers.hamperTitle(def.box.name),
+        variantLabel: plural(evaluation.itemCount, 'item'),
+        sku: hampers.hamperSku(def.box.handle),
+        imageUrl: def.box.imageUrl,
+        quantity: row.quantity,
+        unitPricePaise: evaluation.unitPricePaise,
+        snapshotUnitPricePaise: row.snapshotUnitPricePaise,
+        personalisation: row.personalisation,
+        hsnCode: evaluation.hsnCode,
+        gstRateBp: evaluation.gstRateBp,
+        cessRateBp: evaluation.cessRateBp,
+        collectionIds: [],
+        availableQty: evaluation.availableQty,
+        sellable: evaluation.issues.every((i) => i.code === 'hamper_item_out_of_stock'),
+        createdAt: row.createdAt,
+        hamper: { def, evaluation },
+      },
+    ];
+  });
+}
+
+async function loadLines(cartId: string): Promise<CartLineState[]> {
+  const [products, built] = await Promise.all([repo.findPricingLines(cartId), loadHamperLines(cartId)]);
+  return [...products.map((line) => ({ ...line, hamper: null })), ...built].sort(
+    (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || (a.id < b.id ? -1 : 1),
+  );
+}
+
+/**
  * Prices the cart, degrading gracefully.
  *
  * A coupon that no longer applies must not make `GET /v1/cart` return a 422 —
@@ -323,7 +389,7 @@ export async function loadCartState(
   cart: repo.CartRow,
   ctx: PricingContext = {},
 ): Promise<CartState> {
-  const lines = await repo.findPricingLines(cart.id);
+  const lines = await loadLines(cart.id);
   const addOnRows = await repo.findLineAddOns(lines.map((l) => l.id));
 
   const addOnsByLine = new Map<string, repo.CartLineAddOnRow[]>();
@@ -335,7 +401,9 @@ export async function loadCartState(
 
   const warnings: string[] = [];
   for (const line of lines) {
-    if (!line.sellable) warnings.push(`“${line.title}” is no longer available and cannot be ordered.`);
+    const hamperIssues = line.hamper?.evaluation.issues ?? [];
+    if (hamperIssues.length > 0) warnings.push(...hamperIssues.map((i) => i.message));
+    else if (!line.sellable) warnings.push(`“${line.title}” is no longer available and cannot be ordered.`);
     else if (line.availableQty < line.quantity) {
       warnings.push(
         `Only ${Math.max(0, line.availableQty)} of “${line.title}” remain; you have ${line.quantity} in your cart.`,
@@ -422,6 +490,7 @@ export function toCartResponse(state: CartState): CartResponse {
       lineTotalPaise: priced?.lineTotalPaise ?? 0,
       availableQty: Math.max(0, line.availableQty),
       inStock: line.sellable && line.availableQty >= line.quantity,
+      hamper: line.hamper ? hampers.toCartHamper(line.hamper.def, line.hamper.evaluation) : null,
       priceChanged: line.unitPricePaise !== line.snapshotUnitPricePaise,
     };
   });
@@ -484,6 +553,13 @@ export async function getCart(token: string | undefined, customerId?: string | n
 
 /* --------------------------------------------------------------- writes */
 
+/** The shopper reads this message, so the id goes to the log and not to the page. */
+const variantGone = (variantId: string): NotFoundError =>
+  new NotFoundError('Variant', undefined, {
+    message: 'This product is no longer available.',
+    context: { variantId },
+  });
+
 export async function addLine(
   token: string | undefined,
   body: {
@@ -491,22 +567,13 @@ export async function addLine(
     quantity: number;
     addOns: { addOnId: string; inputText?: string | undefined }[];
     personalisation?: Record<string, string> | undefined;
-    builderTemplateId?: string | undefined;
   },
   customerId?: string | null,
 ): Promise<CartResponse> {
-  if (body.builderTemplateId) {
-    throw new UnprocessableError(
-      'Build-your-own-hamper lines cannot be added through this endpoint yet: a builder line reserves ' +
-        'its bill-of-materials components rather than a single variant, and that path is not built.',
-      'builder_lines_unsupported',
-    );
-  }
-
   assertPersonalisationWithinLimits(body.personalisation);
 
   const variant = await repo.findVariantForAdd(body.variantId);
-  if (!variant || !variant.sellable) throw new NotFoundError('Variant', body.variantId);
+  if (!variant || !variant.sellable) throw variantGone(body.variantId);
 
   if (body.personalisation && Object.keys(body.personalisation).length > 0 && !variant.isPersonalisable) {
     throw new UnprocessableError(
@@ -588,6 +655,97 @@ export async function addLine(
   return toCartResponse(await loadCartState(fresh ?? cart, { customerId }));
 }
 
+/* --------------------------------------------------- build your own hamper */
+
+type HamperInput = {
+  templateId: string;
+  selections: readonly HamperSelection[];
+  personalisation?: Record<string, string> | undefined;
+};
+
+/** Empty card fields are dropped, so a blank name and no name are the same hamper. */
+const cardTextOf = (personalisation: Record<string, string> | undefined): Record<string, string> | null => {
+  const filled = Object.entries(personalisation ?? {})
+    .map(([k, v]) => [k, v.trim()] as const)
+    .filter(([, v]) => v !== '');
+  return filled.length > 0 ? Object.fromEntries(filled) : null;
+};
+
+async function hamperLineValues(input: HamperInput, quantity: number): Promise<repo.HamperLineValues> {
+  const personalisation = cardTextOf(input.personalisation);
+  assertPersonalisationWithinLimits(personalisation);
+  const { evaluation } = await hampers.requireValidHamper(input.templateId, input.selections, quantity);
+  return {
+    builderTemplateId: input.templateId,
+    builderConfig: hampers.toStoredConfig(evaluation),
+    quantity,
+    unitPricePaise: evaluation.unitPricePaise,
+    lineKey: hampers.hamperLineKey(input.templateId, input.selections, personalisation),
+    personalisation,
+  };
+}
+
+export async function addHamper(
+  token: string | undefined,
+  body: HamperInput & { quantity: number },
+  customerId?: string | null,
+): Promise<CartResponse> {
+  // Checked before a cart is created, so a refused hamper leaves nothing behind.
+  const values = await hamperLineValues(body, body.quantity);
+
+  const cart = await resolveOrCreateCart(token, customerId);
+  assertOpen(cart);
+
+  const existing = await repo.findLineByKey(cart.id, values.lineKey);
+  if (existing) {
+    const desired = Math.min(MAX_LINE_QUANTITY, existing.quantity + body.quantity);
+    await hampers.requireValidHamper(body.templateId, body.selections, desired);
+  }
+  await repo.upsertHamperLine(cart.id, values, MAX_LINE_QUANTITY);
+
+  await repo.touchCart(cart.id);
+  const fresh = await repo.findCartById(cart.id);
+  return toCartResponse(await loadCartState(fresh ?? cart, { customerId }));
+}
+
+export async function replaceHamper(
+  token: string | undefined,
+  lineId: string,
+  body: HamperInput & { quantity?: number | undefined },
+  customerId?: string | null,
+): Promise<CartResponse> {
+  const cart = await requireCartByToken(token);
+  assertOpen(cart);
+
+  const line = await repo.findLineInCart(cart.id, lineId);
+  if (!line?.builderTemplateId) {
+    throw new NotFoundError('Cart line', undefined, {
+      message: 'This hamper is no longer in your cart.',
+      context: { lineId },
+    });
+  }
+
+  const quantity = body.quantity ?? line.quantity;
+  const values = await hamperLineValues(body, quantity);
+
+  // Edited into something that is already in the cart: fold the two together.
+  const twin = await repo.findLineByKey(cart.id, values.lineKey);
+  if (twin && twin.id !== line.id) {
+    const total = Math.min(MAX_LINE_QUANTITY, twin.quantity + quantity);
+    await hampers.requireValidHamper(body.templateId, body.selections, total);
+    await db.transaction(async (tx) => {
+      await repo.deleteLine(line.id, tx);
+      await repo.setLineQuantity(twin.id, total, tx);
+    });
+  } else {
+    await repo.updateHamperLine(line.id, values);
+  }
+
+  await repo.touchCart(cart.id);
+  const fresh = await repo.findCartById(cart.id);
+  return toCartResponse(await loadCartState(fresh ?? cart, { customerId }));
+}
+
 export async function updateLine(
   token: string | undefined,
   lineId: string,
@@ -604,6 +762,20 @@ export async function updateLine(
     await repo.deleteLine(line.id);
     await repo.touchCart(cart.id);
     return toCartResponse(await loadCartState(cart, { customerId }));
+  }
+
+  if (line.builderTemplateId) {
+    return replaceHamper(
+      token,
+      line.id,
+      {
+        templateId: line.builderTemplateId,
+        selections: hampers.readStoredConfig(line.builderConfig),
+        personalisation: body.personalisation ?? line.personalisation ?? undefined,
+        quantity: body.quantity,
+      },
+      customerId,
+    );
   }
 
   if (body.personalisation !== undefined) {
@@ -628,7 +800,7 @@ export async function updateLine(
 
   if (line.variantId) {
     const variant = await repo.findVariantForAdd(line.variantId);
-    if (!variant || !variant.sellable) throw new NotFoundError('Variant', line.variantId);
+    if (!variant || !variant.sellable) throw variantGone(line.variantId);
     if (variant.availableQty < body.quantity) {
       throw new UnprocessableError(
         variant.availableQty <= 0
@@ -775,6 +947,17 @@ export async function mergeCart(
       await repo.deleteLine(line.id);
       continue;
     }
+    const clash = await repo.findLineByKey(existing.id, line.lineKey);
+    if (clash) {
+      await repo.setLineQuantity(clash.id, Math.min(MAX_LINE_QUANTITY, clash.quantity + line.quantity));
+      await repo.deleteLine(line.id);
+    } else {
+      await repo.moveLine(line.id, existing.id);
+    }
+  }
+
+  // Built hampers move across whole, including one that needs changing: it says so in the cart.
+  for (const line of await repo.findHamperLines(guest.id)) {
     const clash = await repo.findLineByKey(existing.id, line.lineKey);
     if (clash) {
       await repo.setLineQuantity(clash.id, Math.min(MAX_LINE_QUANTITY, clash.quantity + line.quantity));

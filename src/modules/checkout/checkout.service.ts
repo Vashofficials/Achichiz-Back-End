@@ -30,6 +30,8 @@ import { logger } from '../../config/logger.js';
 import { NotFoundError, UnprocessableError, ValidationError } from '../../lib/errors.js';
 import { addWorkingDays, isBeforeCutoff, istDate, istTime } from '../catalogue/catalogue.service.js';
 import * as cartService from '../cart/cart.service.js';
+import * as hampers from '../hamper/hamper.service.js';
+import { itemKeyOf } from '../hamper/hamper.rules.js';
 import * as payments from '../payments/payments.service.js';
 import { getDeliveryPricing } from '../admin-settings/admin-settings.service.js';
 import {
@@ -328,6 +330,12 @@ function assertOrderable(ctx: QuoteContext, body: CreateOrderBody, now: Date): v
     throw new UnprocessableError('Your cart is empty.', 'cart_empty');
   }
 
+  // A built hamper says exactly what is wrong with it: too many items for the box, a step
+  // below its minimum, an item that sold out. The same rules as when it was added.
+  for (const line of ctx.state.lines) {
+    if (line.hamper) hampers.assertNoIssues(line.hamper.evaluation, { cartLineId: line.id });
+  }
+
   const dead = ctx.state.lines.filter((l) => !l.sellable);
   if (dead.length > 0) {
     throw new UnprocessableError(
@@ -400,30 +408,53 @@ function assertOrderable(ctx: QuoteContext, body: CreateOrderBody, now: Date): v
 function chooseWarehouse(
   levels: readonly repo.InventoryLevelRow[],
   needed: ReadonlyMap<string, number>,
-): { warehouseId: string; levelByVariant: Map<string, repo.InventoryLevelRow> } | null {
+): { warehouseId: string; levelByItem: Map<string, repo.InventoryLevelRow> } | null {
   const byWarehouse = new Map<string, Map<string, repo.InventoryLevelRow>>();
   for (const level of levels) {
     const bucket = byWarehouse.get(level.warehouseId) ?? new Map<string, repo.InventoryLevelRow>();
-    bucket.set(level.variantId, level);
+    bucket.set(level.itemKey, level);
     byWarehouse.set(level.warehouseId, bucket);
   }
 
-  let best: { warehouseId: string; levelByVariant: Map<string, repo.InventoryLevelRow>; score: number } | null =
-    null;
+  let best: { warehouseId: string; levelByItem: Map<string, repo.InventoryLevelRow>; score: number } | null = null;
 
-  for (const [warehouseId, levelByVariant] of [...byWarehouse.entries()].sort(([a], [b]) =>
-    a < b ? -1 : 1,
-  )) {
+  for (const [warehouseId, levelByItem] of [...byWarehouse.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
     let score = 0;
-    for (const [variantId, qty] of needed) {
-      const level = levelByVariant.get(variantId);
+    for (const [itemKey, qty] of needed) {
+      const level = levelByItem.get(itemKey);
       if (level && level.availableQty >= qty) score += 1;
     }
-    if (!best || score > best.score) best = { warehouseId, levelByVariant, score };
+    if (!best || score > best.score) best = { warehouseId, levelByItem, score };
   }
 
   if (!best || best.score < needed.size) return null;
-  return { warehouseId: best.warehouseId, levelByVariant: best.levelByVariant };
+  return { warehouseId: best.warehouseId, levelByItem: best.levelByItem };
+}
+
+/**
+ * Every stock item the order takes, added up across lines, with a name for the
+ * message when one runs short. A product line takes its variant; a built hamper
+ * takes each of its items, and its box when staff count boxes. The same candle
+ * bought on its own and inside a hamper is one entry.
+ */
+function stockNeededBy(lines: QuoteContext['state']['lines']): Map<string, { quantity: number; label: string }> {
+  const needed = new Map<string, { quantity: number; label: string }>();
+  const need = (itemKey: string, quantity: number, label: string): void => {
+    const seen = needed.get(itemKey);
+    needed.set(itemKey, { quantity: (seen?.quantity ?? 0) + quantity, label: seen?.label ?? label });
+  };
+  for (const line of lines) {
+    if (line.hamper) {
+      const { def, evaluation } = line.hamper;
+      const labels = new Map(evaluation.components.map((c) => [itemKeyOf(c.option), c.option.label]));
+      for (const part of hampers.stockNeeds(def, evaluation)) {
+        need(part.itemKey, part.quantity * line.quantity, labels.get(part.itemKey) ?? line.title);
+      }
+    } else if (line.variantId) {
+      need(`variant:${line.variantId}`, line.quantity, line.title);
+    }
+  }
+  return needed;
 }
 
 export async function createOrder(
@@ -443,11 +474,24 @@ export async function createOrder(
   const profile = await repo.findCustomerProfile(customerId);
   const pricedByLine = new Map(breakdown.lines.map((l) => [l.lineId, l]));
 
-  const needed = new Map<string, number>();
-  for (const line of ctx.state.lines) {
-    needed.set(line.variantId, (needed.get(line.variantId) ?? 0) + line.quantity);
-  }
+  const demand = stockNeededBy(ctx.state.lines);
+  const needed = new Map([...demand].map(([itemKey, d]) => [itemKey, d.quantity]));
   const levels = await repo.findInventoryLevels([...needed.keys()]);
+
+  // Each line fits the stock on its own; together they may not, when a hamper and another
+  // line share an item. Name the item, so the shopper knows what to take out.
+  const short = [...demand].filter(
+    ([itemKey, d]) =>
+      levels.filter((l) => l.itemKey === itemKey).reduce((n, l) => n + l.availableQty, 0) < d.quantity,
+  );
+  if (short.length > 0) {
+    throw new UnprocessableError(
+      `Not enough stock for ${short.map(([, d]) => `“${d.label}”`).join(', ')}.`,
+      'insufficient_stock',
+      { context: { shortfall: short.map(([itemKey, d]) => ({ itemKey, requested: d.quantity })) } },
+    );
+  }
+
   const chosen = chooseWarehouse(levels, needed);
   if (!chosen) {
     throw new UnprocessableError(
@@ -462,6 +506,7 @@ export async function createOrder(
   );
 
   const tags: string[] = [];
+  if (ctx.state.lines.some((l) => l.hamper)) tags.push('custom-hamper');
   if (body.giftMessage) tags.push('gift-message');
   if (personalisedLines.length > 0) tags.push('personalised');
   if (body.isGift) tags.push('gift');
@@ -490,11 +535,11 @@ export async function createOrder(
     /* 2 — stock. Lock every level this transaction touches in id order, then
            reserve each with the conditional UPDATE. */
     const reservations: { inventoryLevelId: string; quantity: number }[] = [];
-    for (const [variantId, quantity] of needed) {
-      const level = chosen.levelByVariant.get(variantId);
+    for (const [itemKey, quantity] of needed) {
+      const level = chosen.levelByItem.get(itemKey);
       if (!level) {
         throw new UnprocessableError('That item is no longer in stock.', 'insufficient_stock', {
-          context: { variantId },
+          context: { itemKey },
         });
       }
       reservations.push({ inventoryLevelId: level.id, quantity });
@@ -508,13 +553,13 @@ export async function createOrder(
     for (const reservation of reservations) {
       const held = await repo.reserveStock(tx, reservation.inventoryLevelId, reservation.quantity);
       if (!held) {
-        const variantId = [...chosen.levelByVariant.entries()].find(
+        const itemKey = [...chosen.levelByItem.entries()].find(
           ([, level]) => level.id === reservation.inventoryLevelId,
         )?.[0];
         throw new UnprocessableError(
           'Someone bought the last of one of these while you were checking out.',
           'insufficient_stock',
-          { context: { variantId } },
+          { context: { itemKey } },
         );
       }
     }
@@ -586,6 +631,8 @@ export async function createOrder(
       return {
         orderId: order.id,
         variantId: line.variantId,
+        builderTemplateId: line.hamper?.def.box.id ?? null,
+        builderConfig: line.hamper ? hampers.toSnapshot(line.hamper.def, line.hamper.evaluation) : null,
         skuSnapshot: line.sku,
         titleSnapshot: line.title,
         variantLabelSnapshot: line.variantLabel,

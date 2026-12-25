@@ -13,6 +13,7 @@
 
 import { z } from 'zod';
 import { priceBreakdown } from '../checkout/checkout.schemas.js';
+import { cartHamper, hamperSelectionInput } from '../hamper/hamper.schemas.js';
 
 /** Personalisation is a free-form map because the template set is data, not code. */
 export const personalisationInput = z
@@ -56,15 +57,27 @@ export const addCartLineBody = z.object({
     .default([])
     .describe('Chosen add-ons. A different add-on set makes a different cart line, not a merged one.'),
   personalisation: personalisationInput.optional(),
-  builderTemplateId: z
-    .uuid()
-    .optional()
-    .describe(
-      'Build-your-own-hamper template. NOT YET SUPPORTED — a builder line reserves its bill-of-materials ' +
-        'components rather than a variant, and the pricing engine has no BOM path. Sending it returns 422 ' +
-        '`builder_lines_unsupported` rather than silently dropping the hamper.',
-    ),
-  builderConfig: z.unknown().optional().describe('Chosen option ids for a built hamper. See `builderTemplateId`.'),
+});
+
+const hamperLineFields = {
+  cartToken: z.string().min(8).max(255).optional().describe('Opaque cart handle, or send `X-Cart-Token`.'),
+  templateId: z.uuid().describe('Box id from `GET /v1/hamper-builder/templates`. NOT a product variant id.'),
+  selections: z
+    .array(hamperSelectionInput)
+    .min(1)
+    .max(50)
+    .describe('What goes in the box. Box size, step minimums and maximums, weight and stock are all checked here.'),
+  personalisation: personalisationInput.optional().describe('Text for the gift card, e.g. `{ "Name": …, "Message": … }`.'),
+};
+
+export const addHamperLineBody = z.object({
+  ...hamperLineFields,
+  quantity: z.number().int().min(1).max(99).default(1).describe('How many of this exact hamper.'),
+});
+
+export const replaceHamperLineBody = z.object({
+  ...hamperLineFields,
+  quantity: z.number().int().min(1).max(99).optional().describe('Omit to keep the line’s quantity.'),
 });
 
 export const updateCartLineBody = z.object({
@@ -139,21 +152,27 @@ export const cartLine = z.object({
   lineKey: z
     .string()
     .describe('Deterministic dedupe key over variant + add-ons + personalisation. Two identical configurations collapse.'),
-  variantId: z.uuid().describe('Variant id.'),
-  productId: z.uuid().describe('Product id.'),
-  productHandle: z.string().describe('Product URL slug, for linking back to the PDP.'),
-  title: z.string().describe('Product title.'),
-  variantLabel: z.string().describe('Variant option label, e.g. `Signature`.'),
+  variantId: z.uuid().nullable().describe('Variant id, or null for a built hamper.'),
+  productId: z.uuid().nullable().describe('Product id, or null for a built hamper.'),
+  productHandle: z.string().nullable().describe('Product URL slug, or null for a built hamper.'),
+  title: z.string().describe('Product title, or the name of the custom hamper.'),
+  variantLabel: z.string().describe('Variant option label, e.g. `Signature`, or the item count of a hamper.'),
   sku: z.string().describe('Variant SKU.'),
   imageUrl: z.string().nullable().describe('Primary image URL, or null.'),
   quantity: z.number().int().describe('Units on this line.'),
-  unitPricePaise: z.number().int().describe('LIVE variant price, GST-inclusive, in paise. Re-read on every request.'),
+  unitPricePaise: z
+    .number()
+    .int()
+    .describe('LIVE price of one unit, GST-inclusive, in paise. For a hamper: the box plus everything in it.'),
   addOns: z.array(cartLineAddOn).describe('Add-ons on this line.'),
   addOnsPaise: z.number().int().describe('Sum of add-on prices PER UNIT, in paise.'),
   personalisation: z.record(z.string(), z.string()).nullable().describe('Personalisation inputs, or null.'),
   lineTotalPaise: z.number().int().describe('`quantity × (unitPrice + addOns)` before discount, in paise.'),
   availableQty: z.number().int().describe('Live available units (on-hand minus reserved) across all warehouses.'),
   inStock: z.boolean().describe('False when `availableQty` is below `quantity` — the line blocks checkout.'),
+  hamper: cartHamper
+    .nullable()
+    .describe('Set on a built hamper: the box, what is in it, and anything that stops it being ordered.'),
   priceChanged: z
     .boolean()
     .describe('True when the live price differs from the price snapshotted at add-to-cart. Show it before payment.'),
@@ -179,4 +198,6 @@ export const cart = z.object({
 export type CartResponse = z.infer<typeof cart>;
 export type CartLineResponse = z.infer<typeof cartLine>;
 export type AddCartLineBody = z.infer<typeof addCartLineBody>;
+export type AddHamperLineBody = z.infer<typeof addHamperLineBody>;
+export type ReplaceHamperLineBody = z.infer<typeof replaceHamperLineBody>;
 export type UpdateCartLineBody = z.infer<typeof updateCartLineBody>;

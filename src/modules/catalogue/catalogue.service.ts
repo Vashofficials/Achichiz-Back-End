@@ -10,6 +10,8 @@ import { cache, deleteCacheKeys } from '../../config/redis.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { offsetOf, parseSort } from '../../lib/pagination.js';
+import * as hampers from '../hamper/hamper.service.js';
+import { boxDisplayName, effectiveMax, itemKeyOf } from '../hamper/hamper.rules.js';
 import * as repo from './catalogue.repository.js';
 import {
   ADD_ON_SORT_FALLBACK,
@@ -496,57 +498,82 @@ export async function listPersonalisationTemplates(
 
 /* -------------------------------------------------------- hamper builder */
 
+const toHamperSummary = ({ box, steps }: hampers.HamperDefinition): HamperTemplateSummary => ({
+  id: box.id,
+  handle: box.handle,
+  name: boxDisplayName(box.name),
+  description: box.description,
+  imageUrl: box.imageUrl,
+  basePricePaise: box.basePricePaise,
+  slotCapacity: box.slotCapacity ?? 0,
+  emptyWeightGrams: box.emptyWeightGrams,
+  maxWeightGrams: box.maxWeightGrams,
+  stock: box.packagingId !== null && box.packagingAvailableQty <= 0 ? 'out' : 'in',
+  stepCount: steps.length,
+});
+
+/** Staff order comes first; the sort parameter only changes it when it is sent. */
+function sortHamperTemplates(items: HamperTemplateSummary[], raw: string | undefined): HamperTemplateSummary[] {
+  if (!raw) return items;
+  const sort = parseSort(raw, BUILDER_TEMPLATE_SORT_FIELDS, BUILDER_TEMPLATE_SORT_FALLBACK);
+  if (sort.field === 'position') return sort.direction === 'desc' ? [...items].reverse() : items;
+  const sign = sort.direction === 'desc' ? -1 : 1;
+  return [...items].sort(
+    (a, b) =>
+      sign * (sort.field === 'basePricePaise' ? a.basePricePaise - b.basePricePaise : a.name.localeCompare(b.name)),
+  );
+}
+
 export async function listHamperTemplates(
   query: ListQuery,
 ): Promise<{ items: HamperTemplateSummary[]; total: number }> {
-  const sort = parseSort(query.sort, BUILDER_TEMPLATE_SORT_FIELDS, BUILDER_TEMPLATE_SORT_FALLBACK);
-
   return cached(
-    cacheKey('builders', {
-      q: query.q,
-      sort: `${sort.direction}:${sort.field}`,
-      page: query.page,
-      perPage: query.perPage,
-    }),
+    cacheKey('builders', { q: query.q, sort: query.sort, page: query.page, perPage: query.perPage }),
     LIST_TTL_SECONDS,
     async () => {
-      const { rows, total } = await repo.listBuilderTemplates({ q: query.q }, sort, pageOf(query));
-      return { items: rows, total };
+      const q = query.q?.toLowerCase();
+      const all = (await hampers.loadSellableDefinitions())
+        .map(toHamperSummary)
+        .filter((t) => !q || t.name.toLowerCase().includes(q));
+      const start = (query.page - 1) * query.perPage;
+      return { items: sortHamperTemplates(all, query.sort).slice(start, start + query.perPage), total: all.length };
     },
   );
 }
 
 export async function getHamperTemplate(handle: string): Promise<HamperComponents> {
   return cached(cacheKey('builder', { handle }), LIST_TTL_SECONDS, async () => {
-    const template = await repo.findBuilderTemplateByHandle(handle);
-    if (!template) throw new NotFoundError('Hamper builder template', handle);
+    const def = (await hampers.loadSellableDefinitions()).find((d) => d.box.handle === handle);
+    if (!def) throw new NotFoundError('Hamper builder template', handle);
 
-    const steps = await repo.listBuilderSteps(template.id);
-    const options = await repo.listBuilderOptions(steps.map((s) => s.id));
-
+    const { stepCount: _stepCount, ...summary } = toHamperSummary(def);
     return {
-      id: template.id,
-      handle: template.handle,
-      name: template.name,
-      basePricePaise: template.basePricePaise,
-      maxWeightGrams: template.maxWeightGrams,
-      steps: steps.map((step) => ({
+      ...summary,
+      steps: def.steps.map((step) => ({
         id: step.id,
         position: step.position,
         title: step.title,
         note: step.note,
-        stepKind: step.stepKind as HamperComponents['steps'][number]['stepKind'],
+        stepKind: step.stepKind,
         minChoices: step.minChoices,
-        maxChoices: step.maxChoices,
-        options: options
-          .filter((o) => o.stepId === step.id)
+        maxChoices: effectiveMax(step, def.box.slotCapacity),
+        options: def.options
+          // Switched off by staff, or without a price: not on sale. Sold out is still shown.
+          .filter((o) => o.stepId === step.id && o.offered && o.pricePaise !== null)
           .map((o) => ({
             id: o.id,
+            itemKey: itemKeyOf(o),
             label: o.label,
-            pricePaise: o.pricePaise,
+            description: o.description,
+            packSize: o.packSize,
+            imageUrl: o.imageUrl,
+            productHandle: o.productHandle,
+            pricePaise: o.pricePaise ?? 0,
             weightGrams: o.weightGrams,
+            slotsUsed: step.stepKind === 'items' ? o.slotsUsed : 0,
             position: o.position,
-            stock: o.inStock ? ('in' as const) : ('out' as const),
+            stock: o.availableQty > 0 ? ('in' as const) : ('out' as const),
+            availableQty: Math.max(0, o.availableQty),
           })),
       })),
     } satisfies HamperComponents;
