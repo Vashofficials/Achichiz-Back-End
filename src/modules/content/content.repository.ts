@@ -433,7 +433,8 @@ export async function listCmsSections(
   page: Page,
 ): Promise<{ rows: CmsSectionRow[]; total: number }> {
   const parts: SQL[] = [];
-  if (opts.q) parts.push(sql`${cmsSections.title} ILIKE ${`%${opts.q}%`}`);
+  // Hidden sections are listed by key only, so a title search must not find them.
+  if (opts.q) parts.push(sql`${cmsSections.isVisible}`, sql`${cmsSections.title} ILIKE ${`%${opts.q}%`}`);
   if (opts.pageKey) parts.push(sql`${cmsSections.pageKey} = ${opts.pageKey}`);
   const where = parts.length > 0 ? sql.join(parts, sql` AND `) : undefined;
 
