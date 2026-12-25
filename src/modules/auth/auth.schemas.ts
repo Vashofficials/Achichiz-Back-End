@@ -95,7 +95,7 @@ export const loginBody = z.object({
       const trimmed = val.trim();
       const digits = trimmed.replace(/[\s\-\(\)]/g, '');
       if (/^(\+91|91|0)?[6-9]\d{9}$/.test(digits)) {
-        return digits.replace(/^(\+91|91|0)/, '');
+        return digits.slice(-10);
       }
       return trimmed;
     }

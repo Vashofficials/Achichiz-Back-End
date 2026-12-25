@@ -351,6 +351,12 @@ describe('auth request schemas', () => {
     expect(loginBody.safeParse({ emailOrMobile: '9876543210', password: 'x' }).success).toBe(true);
   });
 
+  it('keeps a ten-digit mobile that itself starts with 91', () => {
+    for (const typed of ['9196325532', '+91 91963 25532', '919196325532', '09196325532']) {
+      expect(loginBody.parse({ emailOrMobile: typed, password: 'x' }).emailOrMobile).toBe('9196325532');
+    }
+  });
+
 
   it('requires a reset token long enough to carry a challenge id and a secret', () => {
     expect(resetPasswordBody.safeParse({ token: 'short', password: 'longenough1' }).success).toBe(false);
