@@ -14,7 +14,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { defineRoute } from '../../lib/openapi/define-route.js';
-import { ok } from '../../lib/http.js';
+import { created, ok } from '../../lib/http.js';
 import * as service from './reviews.service.js';
 
 export const reviewsRouter: Router = Router();
@@ -70,9 +70,47 @@ defineRoute(reviewsRouter, {
   responses: {
     200: {
       description: 'Published reviews and their summary.',
-      schema: z.object({ summary, items: z.array(reviewItem) }),
+      schema: z.object({
+        summary,
+        items: z.array(reviewItem),
+        acceptsReviews: z
+          .literal(true)
+          .describe('Customers can send a review. Absent on older versions of this API.'),
+      }),
     },
     404: { description: 'No such product.' },
   },
   handler: async ({ params, query }) => ok(await service.listForProduct(params.handle, query)),
+});
+
+defineRoute(reviewsRouter, {
+  method: 'post',
+  path: '/v1/products/:handle/reviews',
+  surface: 'storefront',
+  operationId: 'createProductReview',
+  summary: 'Review a product you received',
+  description:
+    'Only a customer with a delivered order for the product can review it, once. The review ' +
+    'waits as `pending` until staff publish it, and the name shown is the one on the account.',
+  tags: ['Catalogue'],
+  auth: 'customer',
+  request: {
+    params: handleParam,
+    body: z.object({
+      rating: z.number().int().min(1).max(5),
+      title: z.string().trim().max(120).optional(),
+      body: z.string().trim().max(2000).optional(),
+    }),
+  },
+  responses: {
+    201: {
+      description: 'Saved, waiting for staff.',
+      schema: z.object({ status: z.literal('pending') }),
+    },
+    404: { description: 'No such product.' },
+    409: { description: 'This customer already reviewed the product.' },
+    422: { description: 'No delivered order for this product.' },
+  },
+  handler: async ({ params, body, auth }) =>
+    created(await service.submitReview(params.handle, auth.customerId, body)),
 });

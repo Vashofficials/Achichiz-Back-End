@@ -176,6 +176,8 @@ export type ResourceDescriptor = {
    * reason the hook takes an array rather than a row.
    */
   enrich?: (rows: Record<string, unknown>[]) => Promise<Record<string, unknown>[]>;
+  /** Called before a create or update is written. Throw to refuse the whole save. */
+  beforeSave?: (body: Record<string, unknown>) => void;
   /**
    * Called after a successful create or update. Use this to handle 1:N relations
    * (like arrays) that the client passes in the raw JSON body, but which the

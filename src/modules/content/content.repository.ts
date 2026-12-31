@@ -306,6 +306,28 @@ export async function listContentPages(
   return { rows: rows, total: totals[0]?.total ?? 0 };
 }
 
+/**
+ * The occasions staff show on the website, with the live collection each one opens.
+ *
+ * Every occasion is a row staff can hide, so this list alone decides what is offered.
+ */
+export async function listOccasions(): Promise<
+  { slug: string; title: string; collectionHandle: string | null }[]
+> {
+  return db
+    .select({
+      slug: contentPages.slug,
+      title: contentPages.title,
+      collectionHandle: sql<string | null>`(
+        SELECT c.handle FROM collections c
+        WHERE c.id = ${contentPages.collectionId} AND c.deleted_at IS NULL AND c.status = 'live'
+      )`,
+    })
+    .from(contentPages)
+    .where(and(contentIsPublished, eq(contentPages.kind, 'occasion')))
+    .orderBy(asc(contentPages.title));
+}
+
 export async function findContentPageBySlug(slug: string, kind?: string): Promise<ContentPageRow | null> {
   const rows = await db
     .select(contentPageSelection)

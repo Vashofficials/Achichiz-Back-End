@@ -13,7 +13,9 @@ import {
   updateNotificationSettingsBody,
   securitySettingsSchema,
   updateSecuritySettingsBody,
+  deliveryAreaSchema,
   deliveryMethodsSchema,
+  updateDeliveryAreaBody,
   updateDeliveryMethodsBody,
   settingsResponse,
 } from './admin-settings.schemas.js';
@@ -214,3 +216,35 @@ defineRoute(adminSettingsRouter, {
   handler: async ({ body, auth }) => ok(await service.updateDeliveryMethodsSettings(body, auth.staffId)),
 });
 
+/* -------------------------------------------------------- Delivery Area */
+defineRoute(adminSettingsRouter, {
+  method: 'get',
+  path: '/v1/admin/settings/delivery-area',
+  surface: 'admin',
+  operationId: 'adminGetDeliveryArea',
+  summary: 'Get where the store delivers',
+  tags: [TAG],
+  auth: 'staff',
+  permission: { module: 'settings', action: 'manage-settings' },
+  responses: {
+    200: { description: 'The delivery area.', schema: settingsResponse(deliveryAreaSchema) },
+  },
+  handler: async () => ok(await service.getDeliveryArea()),
+});
+
+defineRoute(adminSettingsRouter, {
+  method: 'put',
+  path: '/v1/admin/settings/delivery-area',
+  surface: 'admin',
+  operationId: 'adminUpdateDeliveryArea',
+  summary: 'Set where the store delivers',
+  tags: [TAG],
+  auth: 'staff',
+  permission: { module: 'settings', action: 'manage-settings' },
+  request: { body: updateDeliveryAreaBody },
+  responses: {
+    200: { description: 'The saved delivery area.', schema: settingsResponse(deliveryAreaSchema) },
+    422: { description: 'No active zone has a PIN code, so nobody could order.' },
+  },
+  handler: async ({ body, auth }) => ok(await service.updateDeliveryArea(body.zonesOnly, auth.staffId)),
+});

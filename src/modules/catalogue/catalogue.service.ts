@@ -10,6 +10,7 @@ import { cache, deleteCacheKeys } from '../../config/redis.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { offsetOf, parseSort } from '../../lib/pagination.js';
+import { deliversToZonesOnly } from '../admin-settings/admin-settings.service.js';
 import * as hampers from '../hamper/hamper.service.js';
 import { boxDisplayName, effectiveMax, itemKeyOf } from '../hamper/hamper.rules.js';
 import * as repo from './catalogue.repository.js';
@@ -711,7 +712,7 @@ export async function checkServiceability(pincode: string, now = new Date()): Pr
     // Office range) used to fall back to Lucknow and was offered COD.
     const prefix = pincode.slice(0, 2);
     const stateInfo = /^[1-9][0-9]{5}$/.test(pincode) ? PIN_PREFIX_STATE_MAP[prefix] : undefined;
-    if (stateInfo) {
+    if (stateInfo && !(await deliversToZonesOnly())) {
 
       return {
         pincode,

@@ -1,6 +1,7 @@
 import * as repo from './admin-settings.repository.js';
+import { UnprocessableError } from '../../lib/errors.js';
 import { encryptString, decryptString } from '../../lib/encryption.js';
-import type { BusinessSettings, TaxSettings, PaymentSettings, NotificationSettings, SecuritySettings, DeliveryMethods } from './admin-settings.schemas.js';
+import type { BusinessSettings, TaxSettings, PaymentSettings, NotificationSettings, SecuritySettings, DeliveryArea, DeliveryMethods } from './admin-settings.schemas.js';
 
 export async function getBusinessSettings(): Promise<BusinessSettings> {
   return await repo.getSettingsGroup('business');
@@ -149,6 +150,33 @@ export async function updateDeliveryMethodsSettings(
 
   await repo.upsertSettingsGroup('storefront.delivery_methods', normalized, actorId, true);
   return normalized;
+}
+
+const DELIVERY_AREA = 'storefront.delivery_area';
+
+/** Whether only PIN codes in an active delivery zone can order. Off until staff turn it on. */
+export async function deliversToZonesOnly(): Promise<boolean> {
+  return (await repo.getSettingsGroup(DELIVERY_AREA)).zonesOnly === true;
+}
+
+export async function getDeliveryArea(): Promise<DeliveryArea> {
+  const [zonesOnly, zonePincodes] = await Promise.all([
+    deliversToZonesOnly(),
+    repo.countZonePincodes(),
+  ]);
+  return { zonesOnly, zonePincodes };
+}
+
+export async function updateDeliveryArea(zonesOnly: boolean, actorId: string): Promise<DeliveryArea> {
+  // With no PIN codes in any zone this would stop every order.
+  if (zonesOnly && (await repo.countZonePincodes()) === 0) {
+    throw new UnprocessableError(
+      'Add PIN codes to an active delivery zone first. Without them nobody could order.',
+      'no_zone_pincodes',
+    );
+  }
+  await repo.upsertSettingsGroup(DELIVERY_AREA, { zonesOnly }, actorId);
+  return getDeliveryArea();
 }
 
 export type DeliveryPricing = {

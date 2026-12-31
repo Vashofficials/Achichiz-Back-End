@@ -40240,7 +40240,7 @@
                           "type": "string",
                           "maxLength": 500
                         },
-                        "description": "Pincodes. Comma-separated 6-digit PIN codes serviceable in this zone"
+                        "description": "Pincodes. The 6-digit PIN codes this zone delivers to, separated by commas. A range works too: 226001-226031."
                       },
                       {
                         "type": "null"
@@ -41308,7 +41308,7 @@
                           "type": "string",
                           "maxLength": 500
                         },
-                        "description": "Pincodes. Comma-separated 6-digit PIN codes serviceable in this zone"
+                        "description": "Pincodes. The 6-digit PIN codes this zone delivers to, separated by commas. A range works too: 226001-226031."
                       },
                       {
                         "type": "null"
@@ -55860,9 +55860,9 @@
     },
     "/v1/admin/occasions": {
       "get": {
-        "operationId": "adminListOccasion Pages",
+        "operationId": "adminListOccasions",
         "summary": "List occasion pages",
-        "description": "Landing pages by occasion with traffic and conversion metrics.\n\nServer-paginated, server-filtered, server-sorted. Every knob is an allowlist: `?q=` ORs across the resource’s `searchable` columns, `?sort=` accepts up to three of its `sortable` fields (`-` for descending), `?fields=` projects out of its `columns`, and `?filter[key][op]=value` is matched against its `filterable` entries — key AND operator. An unknown key, operator, sort field or projection field is a 400, not a silent fallback: a list that looks filtered and is not is worse than an error. `perPage` is capped at 100 in two places. Fetch the exact vocabulary from `/schema`.",
+        "description": "Which occasions the website offers, and the products each one shows.\n\nServer-paginated, server-filtered, server-sorted. Every knob is an allowlist: `?q=` ORs across the resource’s `searchable` columns, `?sort=` accepts up to three of its `sortable` fields (`-` for descending), `?fields=` projects out of its `columns`, and `?filter[key][op]=value` is matched against its `filterable` entries — key AND operator. An unknown key, operator, sort field or projection field is a 400, not a silent fallback: a list that looks filtered and is not is worse than an error. `perPage` is capped at 100 in two places. Fetch the exact vocabulary from `/schema`.",
         "tags": [
           "Admin content"
         ],
@@ -56051,8 +56051,8 @@
         ]
       },
       "post": {
-        "operationId": "adminCreateOccasion Page",
-        "summary": "Create a occasion page",
+        "operationId": "adminCreateOccasion",
+        "summary": "Create a occasion",
         "description": "The body is generated from this resource’s `fields` spec, so required fields are required by name rather than by position, and the schema below is the real one — not `additionalProperties: true`.\n\nStrict: an unrecognised key is a 422. A silently dropped field is how a price update appears to succeed without changing the price. Read-only fields are documented in `/schema` and rejected here. Database CHECK constraints still apply on top — an active product with no HSN code is refused by the database, because there is no invoice without one.\n\nRequires an `Idempotency-Key` header to safely retry timeouts.",
         "tags": [
           "Admin content"
@@ -56225,7 +56225,7 @@
     },
     "/v1/admin/occasions/schema": {
       "get": {
-        "operationId": "adminGetOccasion PageSchema",
+        "operationId": "adminGetOccasionSchema",
         "summary": "Field spec for occasion pages",
         "description": "The resource descriptor: columns, the explicit `fields` spec, searchable and sortable fields, every filter with its permitted operators, the bulk actions with the RBAC action each needs, and what DELETE actually does.\n\n`fields` is deliberately NOT `columns`. The console currently derives its edit form from `Object.keys(rows[0])` and marks the first two fields required — so a null in the first row makes a field vanish, nested data is invisible, and \"required\" is positional. This endpoint is the fix: `required` is stated per field, `readOnly` is stated, enums carry their options, and references name the resource to fetch a picker from.",
         "tags": [
@@ -56729,7 +56729,7 @@
     },
     "/v1/admin/occasions/bulk": {
       "post": {
-        "operationId": "adminBulkOccasion Pages",
+        "operationId": "adminBulkOccasions",
         "summary": "Bulk action on occasion pages",
         "description": "Applies one declared action to a selection, in a single UPDATE — a loop of PATCHes would race anything else touching those rows.\n\nThe route declares `edit`, but each action ALSO declares its own `requires`, checked against your grants before anything is written: destructive actions ask for `delete`, which most roles do not hold on most modules. Ids that no longer exist come back in `skipped` rather than failing the batch — rows move while a table is on screen.\n\nRequires an `Idempotency-Key` header to safely retry timeouts.",
         "tags": [
@@ -56882,8 +56882,8 @@
     },
     "/v1/admin/occasions/{id}": {
       "get": {
-        "operationId": "adminGetOccasion Page",
-        "summary": "Get one occasion page",
+        "operationId": "adminGetOccasion",
+        "summary": "Get one occasion",
         "description": "Every column by default; narrow it with `?fields=`. An archived or soft-deleted row is a 404 here, the same as a row that never existed.",
         "tags": [
           "Admin content"
@@ -56982,8 +56982,8 @@
         ]
       },
       "patch": {
-        "operationId": "adminUpdateOccasion Page",
-        "summary": "Update a occasion page",
+        "operationId": "adminUpdateOccasion",
+        "summary": "Update a occasion",
         "description": "PATCH rather than PUT, deliberately: the console’s form only ever submits the fields it rendered, so PUT would promise a full replacement the client has never had the data to make. Send at least one field. Unrecognised and read-only keys are rejected, not ignored.",
         "tags": [
           "Admin content"
@@ -57174,8 +57174,8 @@
         ]
       },
       "delete": {
-        "operationId": "adminDeleteOccasion Page",
-        "summary": "Archive a occasion page",
+        "operationId": "adminDeleteOccasion",
+        "summary": "Archive a occasion",
         "description": "Soft delete: `deleted_at` is stamped and every read filters it out. The row, and the audit history pointing at it, survive.\n\nGated on `content:delete`, which is a much narrower grant than `edit` — across the eleven roles, `delete` exists on a module for its owner and for Super Admin, and nobody else.",
         "tags": [
           "Admin content"
@@ -117578,6 +117578,208 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "adminBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/settings/delivery-area": {
+      "get": {
+        "operationId": "adminGetDeliveryArea",
+        "summary": "Get where the store delivers",
+        "tags": [
+          "Admin Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "The delivery area.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "success"
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "zonesOnly": {
+                              "type": "boolean",
+                              "description": "True: only PIN codes in an active delivery zone can order. False: every Indian PIN code can, except those in a paused zone."
+                            },
+                            "zonePincodes": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "PIN codes that active zones deliver to."
+                            }
+                          },
+                          "required": [
+                            "zonesOnly",
+                            "zonePincodes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "result"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but the staff role lacks `settings:manage-settings`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminBearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "adminUpdateDeliveryArea",
+        "summary": "Set where the store delivers",
+        "tags": [
+          "Admin Settings"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "zonesOnly": {
+                    "type": "boolean",
+                    "description": "True: only PIN codes in an active delivery zone can order. False: every Indian PIN code can, except those in a paused zone."
+                  }
+                },
+                "required": [
+                  "zonesOnly"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved delivery area.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "success"
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "zonesOnly": {
+                              "type": "boolean",
+                              "description": "True: only PIN codes in an active delivery zone can order. False: every Indian PIN code can, except those in a paused zone."
+                            },
+                            "zonePincodes": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "PIN codes that active zones deliver to."
+                            }
+                          },
+                          "required": [
+                            "zonesOnly",
+                            "zonePincodes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "result"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but the staff role lacks `settings:manage-settings`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No active zone has a PIN code, so nobody could order."
           }
         },
         "security": [

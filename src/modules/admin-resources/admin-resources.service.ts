@@ -344,6 +344,7 @@ export async function createRow(
   if (Object.keys(patch).length === 0) {
     throw new BadRequestError(`Nothing to create — no writable field was supplied.`);
   }
+  descriptor.beforeSave?.(body);
   const id = await repo.insertRow(descriptor, patch);
   if (descriptor.afterSave) await descriptor.afterSave(id, body);
   await afterWrite(descriptor);
@@ -363,6 +364,7 @@ export async function updateRow(
   id: string,
   body: Record<string, unknown>,
 ): Promise<ResourceRow> {
+  descriptor.beforeSave?.(body);
   const patch = toDbPatch(descriptor, body);
   if (Object.keys(patch).length === 0) {
     throw new BadRequestError('Nothing to change — no writable field was supplied.');

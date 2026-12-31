@@ -34,6 +34,7 @@ import {
   type NewOrder,
   type NewOrderLine,
 } from '../../db/schema/index.js';
+import { deliversToZonesOnly } from '../admin-settings/admin-settings.service.js';
 
 /* ------------------------------------------------------------------ types */
 
@@ -83,7 +84,8 @@ export async function stateCodeExists(code: string, exec: Executor = db): Promis
  * `delivery_zone_pincodes.pincode` is the primary key precisely so this is O(1)
  * on the checkout path. An unknown PIN code returns null — which the service
  * treats identically to a suspended one, because to a shopper they are the same
- * answer.
+ * answer. Outside the zones, a valid PIN code gets standard delivery across India
+ * unless staff deliver to their zones only.
  */
 export async function findDestination(
   pincodeValue: string,
@@ -112,7 +114,7 @@ export async function findDestination(
     .limit(1);
   if (rows[0]) return rows[0];
 
-  if (/^[1-9][0-9]{5}$/.test(pincodeValue)) {
+  if (/^[1-9][0-9]{5}$/.test(pincodeValue) && !(await deliversToZonesOnly())) {
     return {
       pincode: pincodeValue,
       city: null,

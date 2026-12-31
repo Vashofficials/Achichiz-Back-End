@@ -21,7 +21,7 @@ import { UnprocessableError, UpstreamError } from '../../lib/errors.js';
 import { checkServiceability } from '../catalogue/catalogue.service.js';
 import { db } from '../../config/db.js';
 import { gstStates } from '../../db/schema/index.js';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
 const TIMEOUT_MS = 5_000;
@@ -82,7 +82,7 @@ export type ReverseGeocodeResult = {
 
 async function reverseGeocodeNominatim(lat: number, lng: number): Promise<ReverseGeocodeResult | null> {
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`;
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=18`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Achichiz/1.0 (care@achichiz.in)' },
       signal: AbortSignal.timeout(4000),
@@ -95,17 +95,17 @@ async function reverseGeocodeNominatim(lat: number, lng: number): Promise<Revers
     const addr = data.address || {};
     const street = addr.road || addr.pedestrian || addr.street || '';
     const area = addr.suburb || addr.neighbourhood || addr.subdivision || addr.locality || '';
-    const city = addr.city || addr.town || addr.county || 'Lucknow';
-    const stateName = addr.state || 'Uttar Pradesh';
+    const city = addr.city || addr.town || addr.village || addr.county || null;
+    const stateName = addr.state || null;
     const pincode = addr.postcode ? addr.postcode.replace(/\D/g, '').slice(0, 6) : null;
-    const stateCode = stateName ? await gstCodeForState(stateName) : '09';
+    const stateCode = stateName ? await gstCodeForState(stateName) : null;
     const serviceability = pincode ? await checkServiceability(pincode).catch(() => null) : null;
 
     return {
-      line1: street || area || data.display_name || '',
+      line1: [addr.house_number, street].filter(Boolean).join(', '),
       area: area || null,
       city,
-      stateCode: stateCode || '09',
+      stateCode,
       stateName,
       pincode,
       formattedAddress: data.display_name || '',
@@ -181,9 +181,9 @@ export async function reverseGeocode(lat: number, lng: number): Promise<ReverseG
   const stateName = pick(components, 'administrative_area_level_1')?.long_name ?? null;
   const pincode = pick(components, 'postal_code')?.long_name ?? null;
 
-  // line1 is the house/street portion only. The customer almost always corrects it, so a
-  // best-effort join beats an over-clever guess; area and city are separate fields anyway.
-  const line1 = [premise, streetNumber, route].filter(Boolean).join(', ') || result.formatted_address;
+  // The house and street only. Empty when Google has neither: the area is its own field, and
+  // repeating it here reads as a house number the customer never gave.
+  const line1 = [premise, streetNumber, route].filter(Boolean).join(', ');
 
   const stateCode = stateName ? await gstCodeForState(stateName) : null;
 
