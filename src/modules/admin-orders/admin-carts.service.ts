@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { carts, cartLines, customers, productVariants } from '../../db/schema/index.js';
+import { builderTemplates, carts, cartLines, customers, productVariants } from '../../db/schema/index.js';
+import { hamperSku, hamperTitle } from '../hamper/hamper.service.js';
 
 export async function listAbandonedCarts(params: {
   page: number;
@@ -56,6 +57,8 @@ export async function listAbandonedCarts(params: {
       .select({
         id: cartLines.id,
         title: productVariants.optionLabel, // Just a placeholder for title since we would need a join on products
+        boxName: builderTemplates.name,
+        boxHandle: builderTemplates.handle,
         variantLabel: productVariants.optionLabel,
         sku: productVariants.sku,
         quantity: cartLines.quantity,
@@ -63,6 +66,7 @@ export async function listAbandonedCarts(params: {
       })
       .from(cartLines)
       .leftJoin(productVariants, eq(cartLines.variantId, productVariants.id))
+      .leftJoin(builderTemplates, eq(cartLines.builderTemplateId, builderTemplates.id))
       .where(eq(cartLines.cartId, cart.id));
 
     return {
@@ -72,9 +76,9 @@ export async function listAbandonedCarts(params: {
       totalPaise: lines.reduce((acc, l) => acc + (l.quantity * l.unitPricePaise), 0),
       lines: lines.map(l => ({
         id: l.id,
-        title: l.title ?? 'Unknown Product',
+        title: l.title ?? (l.boxName ? hamperTitle(l.boxName) : 'Unknown Product'),
         variantLabel: l.variantLabel ?? '',
-        sku: l.sku ?? '',
+        sku: l.sku ?? (l.boxHandle ? hamperSku(l.boxHandle) : ''),
         quantity: l.quantity,
         unitPricePaise: l.unitPricePaise,
       })),

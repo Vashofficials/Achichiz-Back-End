@@ -19,9 +19,6 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../../config/db.js';
 import {
   addOns,
-  builderStepOptions,
-  builderTemplateSteps,
-  builderTemplates,
   collections,
   deliveryZonePincodes,
   deliveryZones,
@@ -159,35 +156,6 @@ export type DesignerRow = {
   bio: string | null;
   logo: MediaRow | null;
   productCount: number;
-};
-
-export type BuilderTemplateRow = {
-  id: string;
-  handle: string;
-  name: string;
-  basePricePaise: number;
-  maxWeightGrams: number | null;
-  stepCount: number;
-};
-
-export type BuilderStepRow = {
-  id: string;
-  position: number;
-  title: string;
-  note: string | null;
-  stepKind: string;
-  minChoices: number;
-  maxChoices: number;
-};
-
-export type BuilderOptionRow = {
-  id: string;
-  stepId: string;
-  label: string;
-  pricePaise: number;
-  weightGrams: number | null;
-  position: number;
-  inStock: boolean;
 };
 
 export type ServiceabilityRow = {
@@ -949,116 +917,6 @@ export async function findDesignerByHandle(handle: string): Promise<DesignerRow 
     .limit(1);
 
   return (rows[0] as DesignerRow | undefined) ?? null;
-}
-
-/* --------------------------------------------------------- hamper builder */
-
-const builderIsLive = and(eq(builderTemplates.status, 'live'), isNull(builderTemplates.deletedAt)) as SQL;
-
-const builderStepCount = sql<number>`(
-  SELECT count(*)::int FROM builder_template_steps s WHERE s.template_id = ${builderTemplates.id}
-)`;
-
-const BUILDER_ORDER: Record<string, SQL> = {
-  name: sql`${builderTemplates.name}`,
-  basePricePaise: sql`${builderTemplates.basePricePaise}`,
-  createdAt: sql`${builderTemplates.createdAt}`,
-};
-
-export async function listBuilderTemplates(
-  opts: { q?: string | undefined },
-  sort: SortSpec,
-  page: Page,
-): Promise<{ rows: BuilderTemplateRow[]; total: number }> {
-  const parts: SQL[] = [builderIsLive];
-  if (opts.q) parts.push(sql`${builderTemplates.name} ILIKE ${`%${opts.q}%`}`);
-  const where = sql.join(parts, sql` AND `);
-
-  const [rows, totals] = await Promise.all([
-    db
-      .select({
-        id: builderTemplates.id,
-        handle: builderTemplates.handle,
-        name: builderTemplates.name,
-        basePricePaise: builderTemplates.basePricePaise,
-        maxWeightGrams: builderTemplates.maxWeightGrams,
-        stepCount: builderStepCount,
-      })
-      .from(builderTemplates)
-      .where(where)
-      .orderBy(...orderBy(BUILDER_ORDER, sort, 'name'), asc(builderTemplates.id))
-      .limit(page.limit)
-      .offset(page.offset),
-    db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(builderTemplates)
-      .where(where),
-  ]);
-
-  return { rows, total: totals[0]?.total ?? 0 };
-}
-
-export async function findBuilderTemplateByHandle(handle: string): Promise<BuilderTemplateRow | null> {
-  const rows = await db
-    .select({
-      id: builderTemplates.id,
-      handle: builderTemplates.handle,
-      name: builderTemplates.name,
-      basePricePaise: builderTemplates.basePricePaise,
-      maxWeightGrams: builderTemplates.maxWeightGrams,
-      stepCount: builderStepCount,
-    })
-    .from(builderTemplates)
-    .where(and(eq(builderTemplates.handle, handle), builderIsLive))
-    .limit(1);
-
-  return rows[0] ?? null;
-}
-
-export async function listBuilderSteps(templateId: string): Promise<BuilderStepRow[]> {
-  return db
-    .select({
-      id: builderTemplateSteps.id,
-      position: builderTemplateSteps.position,
-      title: builderTemplateSteps.title,
-      note: builderTemplateSteps.note,
-      stepKind: builderTemplateSteps.stepKind,
-      minChoices: builderTemplateSteps.minChoices,
-      maxChoices: builderTemplateSteps.maxChoices,
-    })
-    .from(builderTemplateSteps)
-    .where(eq(builderTemplateSteps.templateId, templateId))
-    .orderBy(asc(builderTemplateSteps.position));
-}
-
-/**
- * An option is out of stock when it is switched off OR its backing stockable
- * (hamper item, variant or packaging material) has no available units anywhere.
- * Availability is a read-time computation — §4.1, never a stored column.
- */
-export async function listBuilderOptions(stepIds: string[]): Promise<BuilderOptionRow[]> {
-  if (stepIds.length === 0) return [];
-
-  return db
-    .select({
-      id: builderStepOptions.id,
-      stepId: builderStepOptions.stepId,
-      label: builderStepOptions.label,
-      pricePaise: builderStepOptions.pricePaise,
-      weightGrams: builderStepOptions.weightGrams,
-      position: builderStepOptions.position,
-      inStock: sql<boolean>`(${builderStepOptions.isAvailable} AND EXISTS (
-        SELECT 1 FROM inventory_levels il
-        WHERE il.available_qty > 0 AND (
-          (${builderStepOptions.hamperItemId} IS NOT NULL AND il.hamper_item_id = ${builderStepOptions.hamperItemId})
-          OR (${builderStepOptions.variantId} IS NOT NULL AND il.variant_id = ${builderStepOptions.variantId})
-          OR (${builderStepOptions.packagingId} IS NOT NULL AND il.packaging_id = ${builderStepOptions.packagingId})
-        )
-      ))`,
-    })
-    .from(builderStepOptions)
-    .where(inArray(builderStepOptions.stepId, stepIds))
-    .orderBy(asc(builderStepOptions.position), asc(builderStepOptions.label));
 }
 
 /* -------------------------------------------------------- serviceability */

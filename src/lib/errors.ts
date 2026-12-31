@@ -51,8 +51,15 @@ export class NotFoundError extends AppError {
   readonly status = 404;
   readonly code = 'not_found';
 
-  constructor(resource: string, id?: string) {
-    super(id ? `${resource} '${id}' was not found.` : `${resource} was not found.`);
+  /**
+   * `options.message` replaces the generated sentence. Use it wherever a shopper
+   * reads the message, and put the id in `context`, which is logged and never sent.
+   */
+  constructor(resource: string, id?: string, options?: { message?: string; context?: Record<string, unknown> }) {
+    super(
+      options?.message ?? (id ? `${resource} '${id}' was not found.` : `${resource} was not found.`),
+      options?.context ? { context: options.context } : undefined,
+    );
   }
 }
 

@@ -5,6 +5,7 @@ import { tryAuthenticateCustomer } from '../../middleware/authenticate.js';
 import * as cartService from './cart.service.js';
 import {
   addCartLineBody,
+  addHamperLineBody,
   applyCouponBody,
   cart,
   cartLineIdParam,
@@ -12,6 +13,7 @@ import {
   contactCartBody,
   mergeCartBody,
   restoreCartParam,
+  replaceHamperLineBody,
   updateCartLineBody,
 } from './cart.schemas.js';
 
@@ -93,7 +95,7 @@ defineRoute(cartRouter, {
   responses: {
     200: { description: 'The updated cart.', schema: cart },
     404: { description: 'No such cart token, or no such purchasable variant.' },
-    422: { description: 'Out of stock, personalisation too long, or a builder line was sent.' },
+    422: { description: 'Out of stock, or personalisation too long.' },
   },
   handler: async ({ body, req }) => {
     const customerId = await tryAuthenticateCustomer(req);
@@ -105,12 +107,73 @@ defineRoute(cartRouter, {
           quantity: body.quantity,
           addOns: body.addOns,
           personalisation: body.personalisation,
-          builderTemplateId: body.builderTemplateId,
         },
         customerId,
       ),
     );
   },
+});
+
+const HAMPER_RULES =
+  'The box size, each step’s minimum and maximum, the weight limit and the stock of every item are checked, ' +
+  'and every problem is returned at once: `errors[].path` is `selections.<optionId>`, `steps.<stepId>` or ' +
+  '`hamper`, and each message is written for the shopper. No price is accepted; the server adds up the box ' +
+  'and its items. ';
+
+defineRoute(cartRouter, {
+  method: 'post',
+  path: '/v1/cart/hampers',
+  surface: 'storefront',
+  operationId: 'addHamperToCart',
+  summary: 'Add a build-your-own hamper to the cart',
+  description:
+    'Adds one line holding the whole hamper. An identical hamper (same box, items, quantities and card text) ' +
+    'raises the quantity of the line already there; a different one is always its own line. ' +
+    HAMPER_RULES +
+    'Send one `Idempotency-Key` per click and reuse it on a retry: a repeated click or a retry after a lost ' +
+    'connection then adds the hamper once. ' +
+    TOKEN_NOTE,
+  tags: ['Cart'],
+  auth: 'public',
+  idempotent: true,
+  request: { body: addHamperLineBody },
+  responses: {
+    200: { description: 'The updated cart.', schema: cart },
+    404: { description: 'No such box.' },
+    422: { description: 'The hamper breaks a rule or an item is unavailable. See `errors`.' },
+  },
+  handler: async ({ body, req }) =>
+    ok(await cartService.addHamper(cartTokenOf(req, body.cartToken), body, await tryAuthenticateCustomer(req))),
+});
+
+defineRoute(cartRouter, {
+  method: 'patch',
+  path: '/v1/cart/hampers/:lineId',
+  surface: 'storefront',
+  operationId: 'replaceCartHamper',
+  summary: 'Change a hamper that is already in the cart',
+  description:
+    'Replaces the box, the items and the card text of one hamper line. Nothing changes when the new hamper is ' +
+    'refused. If it becomes identical to another line, the two are merged. ' +
+    HAMPER_RULES +
+    TOKEN_NOTE,
+  tags: ['Cart'],
+  auth: 'public',
+  request: { params: cartLineIdParam, body: replaceHamperLineBody },
+  responses: {
+    200: { description: 'The updated cart.', schema: cart },
+    404: { description: 'No such cart, no such hamper line in it, or no such box.' },
+    422: { description: 'The hamper breaks a rule or an item is unavailable. See `errors`.' },
+  },
+  handler: async ({ params, body, req }) =>
+    ok(
+      await cartService.replaceHamper(
+        cartTokenOf(req, body.cartToken),
+        params.lineId,
+        body,
+        await tryAuthenticateCustomer(req),
+      ),
+    ),
 });
 
 defineRoute(cartRouter, {

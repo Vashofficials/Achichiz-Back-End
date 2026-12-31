@@ -13,7 +13,7 @@
  * multiplies rows and makes every aggregate wrong.
  */
 
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { db, type Executor } from '../../config/db.js';
 import {
   addOns,
@@ -37,9 +37,10 @@ export type CartRow = typeof carts.$inferSelect;
 export type CartPricingLineRow = {
   id: string;
   lineKey: string;
-  variantId: string;
-  productId: string;
-  productHandle: string;
+  /** NULL on a built hamper, which sells a box and its contents instead of a variant. */
+  variantId: string | null;
+  productId: string | null;
+  productHandle: string | null;
   title: string;
   variantLabel: string;
   sku: string;
@@ -117,6 +118,18 @@ export type CouponRowWithScope = {
 };
 
 /* ------------------------------------------------------------ sql helpers */
+
+/** A built hamper as stored. `hamper.service` turns `config` into prices and stock. */
+export type CartHamperLineRow = {
+  id: string;
+  lineKey: string;
+  templateId: string;
+  config: unknown;
+  quantity: number;
+  snapshotUnitPricePaise: number;
+  personalisation: Record<string, string> | null;
+  createdAt: Date;
+};
 
 /**
  * The rate in force for this HSN on the supply date. Historised, so a reissued
@@ -272,6 +285,24 @@ export async function findPricingLines(
   return rows;
 }
 
+export async function findHamperLines(cartId: string, exec: Executor = db): Promise<CartHamperLineRow[]> {
+  const rows = await exec
+    .select({
+      id: cartLines.id,
+      lineKey: cartLines.lineKey,
+      templateId: cartLines.builderTemplateId,
+      config: cartLines.builderConfig,
+      quantity: cartLines.quantity,
+      snapshotUnitPricePaise: cartLines.unitPricePaise,
+      personalisation: sql<Record<string, string> | null>`${cartLines.personalisation}`,
+      createdAt: cartLines.createdAt,
+    })
+    .from(cartLines)
+    .where(and(eq(cartLines.cartId, cartId), isNotNull(cartLines.builderTemplateId)))
+    .orderBy(asc(cartLines.createdAt), asc(cartLines.id));
+  return rows.flatMap((r) => (r.templateId === null ? [] : [{ ...r, templateId: r.templateId }]));
+}
+
 export async function findLineAddOns(
   lineIds: readonly string[],
   exec: Executor = db,
@@ -310,9 +341,23 @@ export async function findLineInCart(
   cartId: string,
   lineId: string,
   exec: Executor = db,
-): Promise<{ id: string; quantity: number; variantId: string | null } | null> {
+): Promise<{
+  id: string;
+  quantity: number;
+  variantId: string | null;
+  builderTemplateId: string | null;
+  builderConfig: unknown;
+  personalisation: Record<string, string> | null;
+} | null> {
   const rows = await exec
-    .select({ id: cartLines.id, quantity: cartLines.quantity, variantId: cartLines.variantId })
+    .select({
+      id: cartLines.id,
+      quantity: cartLines.quantity,
+      variantId: cartLines.variantId,
+      builderTemplateId: cartLines.builderTemplateId,
+      builderConfig: cartLines.builderConfig,
+      personalisation: sql<Record<string, string> | null>`${cartLines.personalisation}`,
+    })
     .from(cartLines)
     .where(and(eq(cartLines.cartId, cartId), eq(cartLines.id, lineId)))
     .limit(1);
@@ -334,6 +379,45 @@ export async function insertLine(
   const row = rows[0];
   if (!row) throw new Error('cart line insert returned no row');
   return row.id;
+}
+
+export type HamperLineValues = {
+  builderTemplateId: string;
+  builderConfig: unknown;
+  quantity: number;
+  unitPricePaise: number;
+  lineKey: string;
+  personalisation: Record<string, string> | null;
+};
+
+/**
+ * One statement, so two identical adds arriving together become one line with
+ * both quantities instead of a unique-index error for the slower one.
+ */
+export async function upsertHamperLine(
+  cartId: string,
+  values: HamperLineValues,
+  maxQuantity: number,
+  exec: Executor = db,
+): Promise<void> {
+  await exec
+    .insert(cartLines)
+    .values({ ...values, cartId })
+    .onConflictDoUpdate({
+      target: [cartLines.cartId, cartLines.lineKey],
+      set: {
+        quantity: sql`least(${maxQuantity}, ${cartLines.quantity} + excluded.quantity)`,
+        unitPricePaise: sql`excluded.unit_price_paise`,
+        updatedAt: new Date(),
+      },
+    });
+}
+
+export async function updateHamperLine(lineId: string, values: HamperLineValues, exec: Executor = db): Promise<void> {
+  await exec
+    .update(cartLines)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(cartLines.id, lineId));
 }
 
 export async function insertLineAddOns(

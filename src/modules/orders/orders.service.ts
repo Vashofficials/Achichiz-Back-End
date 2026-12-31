@@ -12,6 +12,7 @@ import { db } from '../../config/db.js';
 import { logger } from '../../config/logger.js';
 import { NotFoundError } from '../../lib/errors.js';
 import * as payments from '../payments/payments.service.js';
+import { readSnapshot } from '../hamper/hamper.service.js';
 import * as repo from './orders.repository.js';
 import {
   assertCustomerCancellable,
@@ -119,6 +120,7 @@ export async function getMyOrder(customerId: string, orderId: string): Promise<O
     lines: lines.map((line) => ({
       id: line.id,
       variantId: line.variantId,
+      hamper: readSnapshot(line.builderConfig),
       sku: line.skuSnapshot,
       title: line.titleSnapshot,
       variantLabel: line.variantLabelSnapshot,

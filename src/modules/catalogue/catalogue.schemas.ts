@@ -356,14 +356,26 @@ export const PERSONALISATION_SORT_FALLBACK = { field: 'name', direction: 'asc' }
 // ── hamper builder ───────────────────────────────────────────────────────
 
 export const hamperOption = z.object({
-  id: z.uuid().describe('Option id. Submit these in `builderComponents` when adding the hamper to a cart.'),
-  label: z.string().describe('Customer-facing label, e.g. `Dark chocolate truffles`.'),
-  pricePaise: z.number().int().describe('Price contribution in integer paise.'),
-  weightGrams: z.number().int().nullable().describe('Weight contribution in grams, or null when unmodelled.'),
+  id: z.uuid().describe('Option id. Send it in `selections` when adding the hamper to a cart.'),
+  itemKey: z
+    .string()
+    .describe(
+      'The stock item behind the option, e.g. `item:<id>` or `variant:<id>`. The same in every box, so a ' +
+        'selection can be carried over when the shopper changes box.',
+    ),
+  label: z.string().describe('Customer-facing name.'),
+  description: z.string().nullable().describe('Short description, or null.'),
+  packSize: z.string().nullable().describe('Pack size, e.g. `Set of 4`, or null.'),
+  imageUrl: z.string().nullable().describe('Photograph of this item, or null when staff have not added one.'),
+  productHandle: z.string().nullable().describe('Product page slug when the item is also sold on its own, else null.'),
+  pricePaise: z.number().int().describe('Price of one unit, GST-inclusive, in integer paise.'),
+  weightGrams: z.number().int().nullable().describe('Weight of one unit in grams, or null when unmodelled.'),
+  slotsUsed: z.number().int().describe('Slots one unit takes up. 0 in a `packaging` step.'),
   position: z.number().int().describe('Display order within the step.'),
   stock: z
     .enum(['in', 'out'])
-    .describe('`out` when the option is switched off or its component has no available stock.'),
+    .describe('`out` when none are left. An option that staff switched off is not listed at all.'),
+  availableQty: z.number().int().describe('Units available right now. 0 when `stock` is `out`.'),
 });
 
 export const hamperStep = z.object({
@@ -374,31 +386,39 @@ export const hamperStep = z.object({
   stepKind: z
     .enum(['packaging', 'items', 'personalisation', 'review'])
     .describe('What the step collects; `review` steps carry no options.'),
-  minChoices: z.number().int().describe('Server-enforced minimum selections for this step.'),
-  maxChoices: z.number().int().describe('Server-enforced maximum selections for this step.'),
+  minChoices: z.number().int().describe('Server-enforced minimum units for this step.'),
+  maxChoices: z
+    .number()
+    .int()
+    .describe('Server-enforced maximum units for this step. Never more than the box has slots.'),
   options: z.array(hamperOption).describe('Selectable options, in display order.'),
 });
 
-export const hamperComponents = z.object({
-  id: z.uuid().describe('Builder template id.'),
-  handle: z.string().describe('Builder template handle, e.g. `build-your-own-hamper`.'),
-  name: z.string().describe('Template name.'),
-  basePricePaise: z.number().int().describe('Price floor before any option is chosen, integer paise.'),
+const hamperBoxFields = {
+  id: z.uuid().describe('Builder template id. Send it as `templateId` when adding the hamper to a cart.'),
+  handle: z.string().describe('URL slug, e.g. `petite-ivory-rigid-box`.'),
+  name: z.string().describe('Box name.'),
+  description: z.string().nullable().describe('Short description of the box, or null.'),
+  imageUrl: z.string().nullable().describe('Photograph of the box, or null when staff have not added one.'),
+  basePricePaise: z.number().int().describe('Price of the box before any option is chosen, integer paise.'),
+  slotCapacity: z.number().int().describe('Slots the box has. The hamper may not use more.'),
+  emptyWeightGrams: z.number().int().nullable().describe('Weight of the empty box with filler, or null when not recorded.'),
   maxWeightGrams: z.number().int().nullable().describe('Hard weight ceiling for the assembled hamper.'),
+  stock: z.enum(['in', 'out']).describe('`out` when staff count this box and none are left.'),
+};
+
+export const hamperComponents = z.object({
+  ...hamperBoxFields,
   steps: z.array(hamperStep).describe('The wizard, in order. Per-step min/max are the real constraints.'),
 });
 
 export const hamperTemplateSummary = z.object({
-  id: z.uuid().describe('Builder template id.'),
-  handle: z.string().describe('URL slug, e.g. `build-your-own-hamper`.'),
-  name: z.string().describe('Template name.'),
-  basePricePaise: z.number().int().describe('Price floor before any option is chosen, integer paise.'),
-  maxWeightGrams: z.number().int().nullable().describe('Hard weight ceiling for the assembled hamper.'),
+  ...hamperBoxFields,
   stepCount: z.number().int().describe('Number of wizard steps. Fetch the detail for the steps themselves.'),
 });
 
-export const BUILDER_TEMPLATE_SORT_FIELDS = ['name', 'basePricePaise', 'createdAt'] as const;
-export const BUILDER_TEMPLATE_SORT_FALLBACK = { field: 'name', direction: 'asc' } as const;
+export const BUILDER_TEMPLATE_SORT_FIELDS = ['position', 'name', 'basePricePaise'] as const;
+export const BUILDER_TEMPLATE_SORT_FALLBACK = { field: 'position', direction: 'asc' } as const;
 
 // ── serviceability ───────────────────────────────────────────────────────
 

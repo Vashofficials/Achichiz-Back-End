@@ -12,7 +12,7 @@
  *                             serialises the per-customer count that follows it.
  */
 
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { db, type Executor, type Tx } from '../../config/db.js';
 import {
   addresses,
@@ -64,7 +64,8 @@ export type SupplyPointRow = {
 
 export type InventoryLevelRow = {
   id: string;
-  variantId: string;
+  /** `variant:<id>`, `item:<id>` or `packaging:<id>`. */
+  itemKey: string;
   warehouseId: string;
   availableQty: number;
 };
@@ -197,28 +198,40 @@ export async function findCustomerProfile(
 
 /* ------------------------------------------------------------- inventory */
 
+/**
+ * Stock rows for any mix of variants, hamper items and packaging.
+ *
+ * Keys are `variant:<id>`, `item:<id>` and `packaging:<id>` (`itemKeyOf` in the
+ * hamper rules), so a candle sold on its own and the same candle inside a built
+ * hamper are one need against one row.
+ */
 export async function findInventoryLevels(
-  variantIds: readonly string[],
+  itemKeys: readonly string[],
   exec: Executor = db,
 ): Promise<InventoryLevelRow[]> {
-  if (variantIds.length === 0) return [];
-  const rows = await exec
+  const ids = (kind: string): string[] =>
+    itemKeys.filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1));
+  const [variantIds, hamperItemIds, packagingIds] = [ids('variant'), ids('item'), ids('packaging')];
+  const sources = [
+    variantIds.length > 0 ? inArray(inventoryLevels.variantId, variantIds) : undefined,
+    hamperItemIds.length > 0 ? inArray(inventoryLevels.hamperItemId, hamperItemIds) : undefined,
+    packagingIds.length > 0 ? inArray(inventoryLevels.packagingId, packagingIds) : undefined,
+  ].filter((c) => c !== undefined);
+  if (sources.length === 0) return [];
+
+  return exec
     .select({
       id: inventoryLevels.id,
-      variantId: inventoryLevels.variantId,
+      itemKey: sql<string>`CASE
+        WHEN ${inventoryLevels.variantId} IS NOT NULL THEN 'variant:' || ${inventoryLevels.variantId}
+        WHEN ${inventoryLevels.hamperItemId} IS NOT NULL THEN 'item:' || ${inventoryLevels.hamperItemId}
+        ELSE 'packaging:' || ${inventoryLevels.packagingId} END`,
       warehouseId: inventoryLevels.warehouseId,
       availableQty: sql<number>`coalesce(${inventoryLevels.availableQty}, 0)`,
     })
     .from(inventoryLevels)
     .innerJoin(warehouses, eq(inventoryLevels.warehouseId, warehouses.id))
-    .where(
-      and(
-        inArray(inventoryLevels.variantId, [...variantIds]),
-        eq(warehouses.status, 'active'),
-        isNull(warehouses.deletedAt),
-      ),
-    );
-  return rows.filter((r): r is InventoryLevelRow => r.variantId !== null);
+    .where(and(or(...sources), eq(warehouses.status, 'active'), isNull(warehouses.deletedAt)));
 }
 
 /**

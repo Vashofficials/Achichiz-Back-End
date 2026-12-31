@@ -199,7 +199,7 @@ export async function getProductPerformance(query: z.infer<typeof performanceQue
   `);
 
   const countResult = await db.execute(sql`
-    SELECT count(DISTINCT ol.variant_id)::int as total
+    SELECT count(DISTINCT (ol.variant_id, ol.sku_snapshot, ol.title_snapshot))::int as total
     FROM order_lines ol
     JOIN orders o ON ol.order_id = o.id
     WHERE o.status NOT IN ('cancelled', 'refunded', 'failed_delivery', 'rto')

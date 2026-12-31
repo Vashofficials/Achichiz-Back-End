@@ -48,7 +48,7 @@ export const mobile = z
 
 export const pricedLine = z.object({
   lineId: z.string().describe('`cart_lines.id` while quoting; `order_lines.id` once the order exists.'),
-  variantId: z.uuid().describe('The stock-bearing variant this line sells.'),
+  variantId: z.uuid().nullable().describe('The stock-bearing variant this line sells, or null for a built hamper.'),
   quantity: z.number().int().describe('Units of the variant on this line.'),
   unitPricePaise: z
     .number()
@@ -162,6 +162,13 @@ export const checkoutQuoteBody = z.object({
     .max(255)
     .optional()
     .describe('Opaque cart handle. Omit to quote the signed-in customer’s own cart.'),
+  buyNow: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Buy Now. `cartToken` is a one-off cart: price and order only what is in it, and leave the ' +
+        'customer’s own cart untouched. Without it a guest cart is merged into the customer’s cart.',
+    ),
   addressId: z
     .uuid()
     .optional()

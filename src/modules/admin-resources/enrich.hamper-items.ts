@@ -2,9 +2,9 @@
  * Derived fields for the hamper-items list.
  */
 
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { suppliers } from '../../db/schema/index.js';
+import { inventoryLevels, suppliers } from '../../db/schema/index.js';
 
 type Row = Record<string, unknown>;
 
@@ -26,9 +26,22 @@ export async function enrichHamperItems(rows: Row[]): Promise<Row[]> {
 
   const supplierById = new Map(supplierRows.map((s) => [s.id, s]));
 
+  const ids = idsIn(rows, 'id');
+  const stockRows = ids.length
+    ? await db
+        .select({
+          hamperItemId: inventoryLevels.hamperItemId,
+          availableQty: sql<number>`sum(${inventoryLevels.availableQty})::int`,
+        })
+        .from(inventoryLevels)
+        .where(inArray(inventoryLevels.hamperItemId, ids))
+        .groupBy(inventoryLevels.hamperItemId)
+    : [];
+  const stockById = new Map(stockRows.map((s) => [s.hamperItemId, s.availableQty]));
+
   return rows.map((row) => {
-    const enriched = { ...row };
-    
+    const enriched: Row = { ...row, availableQty: stockById.get(String(row.id)) ?? 0 };
+
     if (typeof row.supplierId === 'string') {
       const supplier = supplierById.get(row.supplierId);
       if (supplier) enriched.supplierName = supplier.name;

@@ -38,6 +38,7 @@ import { offsetOf, parseSort } from '../../lib/pagination.js';
 import { permissionKey } from '../../lib/rbac-matrix.js';
 import { assertStepUp } from '../admin-auth/admin-auth.service.js';
 import * as payments from '../payments/payments.service.js';
+import { readSnapshot } from '../hamper/hamper.service.js';
 import * as repo from './admin-orders.repository.js';
 import {
   assertStaffCancellable,
@@ -400,6 +401,7 @@ export async function getOrder(orderId: string, auth: StaffAuth): Promise<AdminO
     lines: lines.map((line) => ({
       id: line.id,
       variantId: line.variantId,
+      hamper: readSnapshot(line.builderConfig),
       sku: line.skuSnapshot,
       title: line.titleSnapshot,
       variantLabel: line.variantLabelSnapshot,

@@ -157,7 +157,7 @@ describe('Order Proceeding Test Cases', () => {
       {
         id: 'inv-level-1',
         warehouseId: 'wh-main',
-        variantId: 'var-1',
+        itemKey: 'variant:var-1',
         availableQty: 25,
       },
     ]);

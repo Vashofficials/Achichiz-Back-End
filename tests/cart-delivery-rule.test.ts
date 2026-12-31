@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as settingsRepo from '../src/modules/admin-settings/admin-settings.repository.js';
 import * as cartRepo from '../src/modules/cart/cart.repository.js';
-import { loadCartState } from '../src/modules/cart/cart.service.js';
+import { loadCartState, resolveOwnedCart } from '../src/modules/cart/cart.service.js';
 import { getDeliveryPricing } from '../src/modules/admin-settings/admin-settings.service.js';
 
 /**
@@ -38,6 +38,7 @@ describe('cart delivery charge', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(cartRepo, 'findLineAddOns').mockResolvedValue([]);
+    vi.spyOn(cartRepo, 'findHamperLines').mockResolvedValue([]);
     methods({ pricePaise: 7_900, freeAbovePaise: 99_900 });
   });
 
@@ -67,11 +68,12 @@ describe('cart delivery charge', () => {
     expect((await loadCartState(cart)).breakdown.shippingPaise).toBe(0);
   });
 
-  it('defaults to the published policy: ₹79 below ₹999', async () => {
+  it('defaults to the published policy: ₹49 below ₹299, standard only', async () => {
     vi.spyOn(settingsRepo, 'getSettingsGroup').mockResolvedValue(null as never);
     expect(await getDeliveryPricing()).toMatchObject({
-      surcharges: { standard: 7_900, scheduled: 24_900, same_day: 49_900 },
-      freeThresholdPaise: 99_900,
+      surcharges: { standard: 4_900 },
+      freeThresholdPaise: 29_900,
+      enabledTypes: ['standard'],
     });
   });
 
@@ -82,5 +84,48 @@ describe('cart delivery charge', () => {
     expect(breakdown.subtotalPaise).toBe(31_290);
     expect(breakdown.roundOffPaise).toBe(10);
     expect(breakdown.totalPaise).toBe(31_290 + 7_900 + 10);
+  });
+});
+
+describe("the owner's delivery rule of 28 Dec 2026", () => {
+  it.each([
+    [10_000, 4_900],
+    [29_899, 4_900],
+    [29_900, 0],
+    [30_000, 0],
+    [100_000, 0],
+  ])('an order of %i paise pays %i paise for delivery', async (unitPricePaise, expected) => {
+    vi.restoreAllMocks();
+    vi.spyOn(settingsRepo, 'getSettingsGroup').mockResolvedValue(null as never);
+    vi.spyOn(cartRepo, 'findLineAddOns').mockResolvedValue([]);
+    vi.spyOn(cartRepo, 'findHamperLines').mockResolvedValue([]);
+    vi.spyOn(cartRepo, 'findPricingLines').mockResolvedValue([{ ...packOfSix(1), unitPricePaise }]);
+    expect((await loadCartState(cart)).breakdown.shippingPaise).toBe(expected);
+  });
+});
+
+describe('Buy Now', () => {
+  const line = [{ ...packOfSix(1), sellable: true }];
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(cartRepo, 'findPricingLines').mockResolvedValue(line);
+    vi.spyOn(cartRepo, 'findHamperLines').mockResolvedValue([]);
+  });
+
+  it('checks out the one-off cart and leaves the customer’s own cart alone', async () => {
+    const oneOff = { id: 'one-off', customerId: null, stage: 'cart' } as unknown as cartRepo.CartRow;
+    vi.spyOn(cartRepo, 'findCartByToken').mockResolvedValue(oneOff);
+    const own = vi.spyOn(cartRepo, 'findOpenCartByCustomer');
+    const update = vi.spyOn(cartRepo, 'updateCart');
+    expect(await resolveOwnedCart('cust-1', 'token-123', { buyNow: true })).toBe(oneOff);
+    expect(own).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a cart that belongs to someone else, and a missing token', async () => {
+    vi.spyOn(cartRepo, 'findCartByToken').mockResolvedValue({ id: 'x', customerId: 'cust-2', stage: 'cart' } as never);
+    await expect(resolveOwnedCart('cust-1', 'token-123', { buyNow: true })).rejects.toThrow();
+    await expect(resolveOwnedCart('cust-1', undefined, { buyNow: true })).rejects.toThrow('empty');
   });
 });
