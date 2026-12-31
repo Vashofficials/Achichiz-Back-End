@@ -809,6 +809,22 @@ export const reviews = pgTable(
   ],
 );
 
+/** Photos a customer added to a review, in the order they chose. */
+export const reviewPhotos = pgTable(
+  'review_photos',
+  {
+    reviewId: uuid('review_id')
+      .notNull()
+      .references((): AnyPgColumn => reviews.id, { onDelete: 'cascade' }),
+    mediaId: uuid('media_id')
+      .notNull()
+      .references((): AnyPgColumn => mediaAssets.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.reviewId, t.mediaId] })],
+);
+
 /* -------------------------------------------------------------- relations */
 
 export const productsRelations = relations(products, ({ one, many }) => ({

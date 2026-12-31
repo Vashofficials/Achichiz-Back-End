@@ -65,6 +65,10 @@ export const orderLineAddOnView = z.object({
 export const orderLineView = z.object({
   id: z.uuid().describe('Order line id.'),
   variantId: z.uuid().nullable().describe('Variant id, or null for a built hamper.'),
+  productHandle: z
+    .string()
+    .nullable()
+    .describe('Product page to open or review, or null when the product is gone or this is a built hamper.'),
   hamper: hamperSnapshot
     .nullable()
     .describe('Set on a built hamper: the box and everything in it, as it was when the order was placed.'),

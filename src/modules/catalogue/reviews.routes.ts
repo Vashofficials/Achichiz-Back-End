@@ -30,6 +30,26 @@ const listQuery = z.object({
     .enum(['recent', 'rating_desc', 'rating_asc', 'featured'])
     .default('recent')
     .describe('`featured` floats editor-picked reviews to the top, then falls back to recent.'),
+  rating: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(5)
+    .optional()
+    .describe('Only reviews with this many stars. The summary still counts all of them.'),
+});
+
+const photo = z.object({ id: z.uuid(), url: z.string() });
+
+const reviewBody = z.object({
+  rating: z.number().int().min(1).max(5),
+  title: z.string().trim().max(120).optional(),
+  body: z.string().trim().max(2000).optional(),
+  photoIds: z
+    .array(z.uuid())
+    .max(5)
+    .optional()
+    .describe('Pictures from `POST /v1/store/media/upload`, in the order to show them.'),
 });
 
 const reviewItem = z.object({
@@ -39,6 +59,8 @@ const reviewItem = z.object({
   title: z.string().nullable(),
   body: z.string().nullable(),
   isFeatured: z.boolean(),
+  isVerifiedPurchase: z.boolean().describe('Written by a customer whose order for it arrived.'),
+  photos: z.array(photo).describe('Photos the customer added.'),
   /** The date the customer wrote it, not the date a moderator approved it. */
   submittedAt: z.string(),
 });
@@ -96,11 +118,7 @@ defineRoute(reviewsRouter, {
   auth: 'customer',
   request: {
     params: handleParam,
-    body: z.object({
-      rating: z.number().int().min(1).max(5),
-      title: z.string().trim().max(120).optional(),
-      body: z.string().trim().max(2000).optional(),
-    }),
+    body: reviewBody,
   },
   responses: {
     201: {
@@ -109,8 +127,63 @@ defineRoute(reviewsRouter, {
     },
     404: { description: 'No such product.' },
     409: { description: 'This customer already reviewed the product.' },
-    422: { description: 'No delivered order for this product.' },
+    422: { description: 'No delivered order for this product, or a photo that cannot be used.' },
   },
   handler: async ({ params, body, auth }) =>
     created(await service.submitReview(params.handle, auth.customerId, body)),
+});
+
+defineRoute(reviewsRouter, {
+  method: 'get',
+  path: '/v1/products/:handle/reviews/mine',
+  surface: 'storefront',
+  operationId: 'getMyProductReview',
+  summary: 'My review of a product, and whether I can write one',
+  description: 'Lets the website offer "Rate this product" only to a customer whose order for it arrived.',
+  tags: ['Catalogue'],
+  auth: 'customer',
+  request: { params: handleParam },
+  responses: {
+    200: {
+      description: 'The customer’s own review, whatever its status.',
+      schema: z.object({
+        canReview: z.boolean().describe('The customer received this product.'),
+        review: z
+          .object({
+            rating: z.number().int(),
+            title: z.string().nullable(),
+            body: z.string().nullable(),
+            status: z.enum(['pending', 'published', 'rejected']),
+            photos: z.array(photo),
+          })
+          .nullable(),
+      }),
+    },
+    404: { description: 'No such product.' },
+  },
+  handler: async ({ params, auth }) => ok(await service.getMine(params.handle, auth.customerId)),
+});
+
+defineRoute(reviewsRouter, {
+  method: 'patch',
+  path: '/v1/products/:handle/reviews/mine',
+  surface: 'storefront',
+  operationId: 'updateMyProductReview',
+  summary: 'Change my review',
+  description:
+    'Replaces the customer’s own review, so send every field. It goes back to `pending`, so staff check the new text ' +
+    'before it is shown.',
+  tags: ['Catalogue'],
+  auth: 'customer',
+  request: { params: handleParam, body: reviewBody },
+  responses: {
+    200: {
+      description: 'Saved, waiting for staff.',
+      schema: z.object({ status: z.literal('pending') }),
+    },
+    404: { description: 'No such product, or no review of it by this customer.' },
+    422: { description: 'A photo that cannot be used.' },
+  },
+  handler: async ({ params, body, auth }) =>
+    ok(await service.updateMine(params.handle, auth.customerId, body)),
 });

@@ -297,13 +297,17 @@ const isNew = sql<boolean>`(
   ELSE ${products.publishedAt} >= now() - interval '30 days' END
 )`;
 
+// Counted from the published reviews. Nothing fills `product_stats.rating_avg` or `review_count`,
+// so reading those left every product without stars.
 const ratingAvg = sql<number | null>`(
-  SELECT ps.rating_avg::float8 FROM product_stats ps WHERE ps.product_id = ${products.id}
+  SELECT round(avg(r.rating), 1)::float8 FROM reviews r
+  WHERE r.product_id = ${products.id} AND r.status = 'published' AND r.deleted_at IS NULL
 )`;
 
-const reviewCount = sql<number>`coalesce((
-  SELECT ps.review_count FROM product_stats ps WHERE ps.product_id = ${products.id}
-), 0)`;
+const reviewCount = sql<number>`(
+  SELECT count(*)::int FROM reviews r
+  WHERE r.product_id = ${products.id} AND r.status = 'published' AND r.deleted_at IS NULL
+)`;
 
 const unitsSold30d = sql<number>`coalesce((
   SELECT ps.units_sold_30d FROM product_stats ps WHERE ps.product_id = ${products.id}

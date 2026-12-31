@@ -20,6 +20,8 @@ import {
   orderLines,
   orderTimeline,
   orders,
+  products,
+  productVariants,
   type Order,
   type OrderStatus,
 } from '../../db/schema/index.js';
@@ -127,6 +129,16 @@ export async function findLines(orderId: string, exec: Executor = db) {
     .from(orderLines)
     .where(eq(orderLines.orderId, orderId))
     .orderBy(asc(orderLines.position), asc(orderLines.id));
+}
+
+/** Product page of each variant that still has one. */
+export async function findProductHandles(variantIds: readonly string[], exec: Executor = db) {
+  if (variantIds.length === 0) return [];
+  return exec
+    .select({ variantId: productVariants.id, handle: products.handle })
+    .from(productVariants)
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(and(inArray(productVariants.id, [...variantIds]), isNull(products.deletedAt)));
 }
 
 export async function findLineAddOns(lineIds: readonly string[], exec: Executor = db) {

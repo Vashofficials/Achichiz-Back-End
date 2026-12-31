@@ -66,11 +66,13 @@ export async function getMyOrder(customerId: string, orderId: string): Promise<O
 
   const lines = await repo.findLines(orderId);
   const lineIds = lines.map((l) => l.id);
-  const [addOns, personalisations, timeline] = await Promise.all([
+  const [addOns, personalisations, timeline, handles] = await Promise.all([
     repo.findLineAddOns(lineIds),
     repo.findLinePersonalisations(lineIds),
     repo.findTimeline(orderId),
+    repo.findProductHandles(lines.flatMap((l) => l.variantId ?? [])),
   ]);
+  const handleByVariant = new Map(handles.map((h) => [h.variantId, h.handle]));
 
   const addOnsByLine = new Map<string, typeof addOns>();
   for (const addOn of addOns) {
@@ -120,6 +122,7 @@ export async function getMyOrder(customerId: string, orderId: string): Promise<O
     lines: lines.map((line) => ({
       id: line.id,
       variantId: line.variantId,
+      productHandle: (line.variantId && handleByVariant.get(line.variantId)) || null,
       hamper: readSnapshot(line.builderConfig),
       sku: line.skuSnapshot,
       title: line.titleSnapshot,
