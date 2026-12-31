@@ -1,6 +1,6 @@
 import { db } from '../../config/db.js';
-import { appSettings } from '../../db/schema/index.js';
-import { eq } from 'drizzle-orm';
+import { appSettings, deliveryZonePincodes, deliveryZones } from '../../db/schema/index.js';
+import { and, count, eq } from 'drizzle-orm';
 import type { Tx } from '../../config/db.js';
 
 /**
@@ -14,6 +14,16 @@ export async function getSettingsGroup(key: string, tx: any = db): Promise<Recor
     .where(eq(appSettings.key, key));
 
   return row ? (row.value as Record<string, any>) : {};
+}
+
+/** How many PIN codes the active delivery zones deliver to. */
+export async function countZonePincodes(): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(deliveryZonePincodes)
+    .innerJoin(deliveryZones, eq(deliveryZones.id, deliveryZonePincodes.zoneId))
+    .where(and(eq(deliveryZones.status, 'active'), eq(deliveryZonePincodes.isServiceable, true)));
+  return row?.total ?? 0;
 }
 
 /**

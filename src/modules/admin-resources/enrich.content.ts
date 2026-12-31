@@ -2,9 +2,9 @@
  * Derived fields for content lists (homepage-cms, occasions, seo).
  */
 
-import { inArray, count } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { cmsSectionItems } from '../../db/schema/index.js';
+import { cmsSectionItems, productCollections, products } from '../../db/schema/index.js';
 
 type Row = Record<string, unknown>;
 
@@ -32,18 +32,25 @@ export async function enrichHomepageCms(rows: Row[]): Promise<Row[]> {
   }));
 }
 
+/** How many products on sale the linked collection holds, so staff can see an empty occasion. */
 export async function enrichOccasionPages(rows: Row[]): Promise<Row[]> {
-  if (rows.length === 0) return rows;
-
-  return rows.map((row) => ({
-    ...row,
-    // Counting actual products would require joining through the collectionId.
-    // For now, mock the metrics that the frontend requests:
-    products: 0,
-    traffic: 0,
-    conversion: 0,
-    seoScore: 0,
-  }));
+  const ids = rows.map((r) => r.collectionId).filter((v): v is string => typeof v === 'string');
+  const counts = ids.length
+    ? await db
+        .select({ collectionId: productCollections.collectionId, products: count() })
+        .from(productCollections)
+        .innerJoin(products, eq(products.id, productCollections.productId))
+        .where(
+          and(
+            inArray(productCollections.collectionId, ids),
+            eq(products.status, 'active'),
+            isNull(products.deletedAt),
+          ),
+        )
+        .groupBy(productCollections.collectionId)
+    : [];
+  const byCollection = new Map(counts.map((c) => [c.collectionId, c.products]));
+  return rows.map((row) => ({ ...row, products: byCollection.get(String(row.collectionId)) ?? 0 }));
 }
 
 export async function enrichSeoEntries(rows: Row[]): Promise<Row[]> {

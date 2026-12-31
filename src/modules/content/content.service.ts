@@ -223,6 +223,9 @@ export async function listContentPages(
   );
 }
 
+/** Read fresh each time, so hiding an occasion in the admin shows at once. */
+export const listOccasions = () => repo.listOccasions();
+
 async function loadPage(slug: string, kind: string | undefined, label: string): Promise<ContentPageDetail> {
   const row = await repo.findContentPageBySlug(slug, kind);
   if (!row) throw new NotFoundError(label, slug);

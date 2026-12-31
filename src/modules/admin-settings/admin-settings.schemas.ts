@@ -132,6 +132,20 @@ export const securitySettingsSchema = z.object({
 export const updateSecuritySettingsBody = securitySettingsSchema;
 export type SecuritySettings = z.infer<typeof securitySettingsSchema>;
 
+/* ----------------------------------------------------------- Delivery Area */
+export const updateDeliveryAreaBody = z.object({
+  zonesOnly: z
+    .boolean()
+    .describe(
+      'True: only PIN codes in an active delivery zone can order. False: every Indian PIN code ' +
+        'can, except those in a paused zone.',
+    ),
+});
+export const deliveryAreaSchema = updateDeliveryAreaBody.extend({
+  zonePincodes: z.number().int().describe('PIN codes that active zones deliver to.'),
+});
+export type DeliveryArea = z.infer<typeof deliveryAreaSchema>;
+
 /* -------------------------------------------------------- Delivery Methods */
 export const deliveryMethodItemSchema = z.object({
   id: z.string(),

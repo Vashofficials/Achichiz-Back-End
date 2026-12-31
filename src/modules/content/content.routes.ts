@@ -77,6 +77,34 @@ defineRoute(contentRouter, {
   handler: async ({ params }) => ok(await content.getBlogPostBySlug(params.slug)),
 });
 
+/* -------------------------------------------------------------- occasions */
+
+defineRoute(contentRouter, {
+  method: 'get',
+  path: '/v1/occasions',
+  surface: 'storefront',
+  operationId: 'listOccasions',
+  summary: 'The occasions the website offers',
+  description:
+    'Every occasion staff have published, by title. One that is a draft or archived is absent, ' +
+    'and the website hides it. `collectionHandle` is the live collection staff linked, or null.',
+  tags: ['Pages'],
+  auth: 'public',
+  responses: {
+    200: {
+      description: 'The published occasions.',
+      schema: z.array(
+        z.object({
+          slug: z.string(),
+          title: z.string(),
+          collectionHandle: z.string().nullable(),
+        }),
+      ),
+    },
+  },
+  handler: async () => ok(await content.listOccasions()),
+});
+
 /* ---------------------------------------------------------- content pages */
 
 defineRoute(contentRouter, {

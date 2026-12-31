@@ -96,7 +96,7 @@ import {
   enrichSeoEntries, enrichBlogs, enrichMenus, enrichMediaLibrary,
 } from './enrich.content.js';
 import { enrichLeads } from './enrich.leads.js';
-import { syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
+import { checkDeliveryZonePincodes, syncDeliveryZonePincodes } from './hooks.delivery-zones.js';
 import { ensureHamperItemInventoryLevel, ensureVariantInventoryLevel } from './hooks.product-variants.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../../config/db.js';
@@ -1706,7 +1706,7 @@ const deliveryZonesResource = defineResource({
       kind: 'array',
       of: { key: 'pincode', label: 'PIN Code', kind: 'text', required: true },
       required: false,
-      help: 'Comma-separated 6-digit PIN codes serviceable in this zone',
+      help: 'The 6-digit PIN codes this zone delivers to, separated by commas. A range works too: 226001-226031.',
     },
   ],
   searchable: ['name', 'code', 'city'],
@@ -1721,6 +1721,7 @@ const deliveryZonesResource = defineResource({
     { action: 'activate', label: 'Activate', requires: 'edit', set: { status: 'active' } },
   ],
   enrich: enrichDeliveryZones,
+  beforeSave: checkDeliveryZonePincodes,
   afterSave: syncDeliveryZonePincodes,
 });
 
@@ -2213,10 +2214,10 @@ const homepageCmsResource = defineResource({
 const occasionPagesResource = defineResource({
   slug: 'occasions',
   title: 'Occasion Pages',
-  description: 'Landing pages by occasion with traffic and conversion metrics.',
+  description: 'Which occasions the website offers, and the products each one shows.',
   group: 'Content & Storefront',
   module: 'content',
-  name: { singular: 'Occasion Page', plural: 'Occasion Pages' },
+  name: { singular: 'Occasion', plural: 'Occasions' },
   tag: 'Admin content',
   table: contentPages,
   primaryKey: contentPages.id,
@@ -2236,7 +2237,7 @@ const occasionPagesResource = defineResource({
     createdAt: contentPages.createdAt,
     updatedAt: contentPages.updatedAt,
   },
-  listColumns: ['title', 'slug', 'status'],
+  listColumns: ['title', 'slug', 'collectionId', 'status'],
   fields: [
     { key: 'title', label: 'Page Title', kind: 'text', required: true, max: 120 },
     { key: 'slug', label: 'URL Slug', kind: 'text', required: true, max: 120 },
@@ -2253,7 +2254,8 @@ const occasionPagesResource = defineResource({
   sortable: ['title', 'slug', 'createdAt'],
   defaultSort: { field: 'createdAt', direction: 'desc' },
   bulkActions: [
-    { action: 'publish', label: 'Publish', requires: 'edit', set: { status: 'published' } },
+    { action: 'publish', label: 'Show on website', requires: 'edit', set: { status: 'published' } },
+    { action: 'hide', label: 'Hide from website', requires: 'edit', set: { status: 'draft' } },
     { action: 'archive', label: 'Archive', requires: 'delete', set: { status: 'archived' }, destructive: true },
   ],
   enrich: enrichOccasionPages,
