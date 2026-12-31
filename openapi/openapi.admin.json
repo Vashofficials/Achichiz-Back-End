@@ -111736,6 +111736,419 @@
         ]
       }
     },
+    "/v1/admin/menus/{menuId}/links": {
+      "get": {
+        "operationId": "adminGetMenuLinks",
+        "summary": "List the links of a menu",
+        "description": "Every link with its sub-links, in order. Hidden links are included.",
+        "tags": [
+          "Admin / Content"
+        ],
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "description": "`menus.id`",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "links": {
+                          "maxItems": 15,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "Link text."
+                              },
+                              "url": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 500,
+                                    "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null when the heading only opens its sub-links."
+                              },
+                              "isVisible": {
+                                "type": "boolean",
+                                "description": "Hidden links stay here but not on the website."
+                              },
+                              "children": {
+                                "maxItems": 30,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 60,
+                                      "description": "Link text."
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 500,
+                                      "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$",
+                                      "description": "Where the link goes."
+                                    },
+                                    "isVisible": {
+                                      "type": "boolean",
+                                      "description": "Hidden links stay here but not on the website."
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url",
+                                    "isVisible"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "Sub-links, in order."
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url",
+                              "isVisible",
+                              "children"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Top links, in order."
+                        }
+                      },
+                      "required": [
+                        "links"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but the staff role lacks `content:view`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such menu."
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminBearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "adminReplaceMenuLinks",
+        "summary": "Replace the links of a menu",
+        "description": "Saves the whole list. Links that are not sent are removed.",
+        "tags": [
+          "Admin / Content"
+        ],
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "path",
+            "required": true,
+            "description": "`menus.id`",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "links": {
+                    "maxItems": 15,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60,
+                          "description": "Link text."
+                        },
+                        "url": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500,
+                              "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null when the heading only opens its sub-links."
+                        },
+                        "isVisible": {
+                          "type": "boolean",
+                          "description": "Hidden links stay here but not on the website."
+                        },
+                        "children": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "Link text."
+                              },
+                              "url": {
+                                "type": "string",
+                                "maxLength": 500,
+                                "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$",
+                                "description": "Where the link goes."
+                              },
+                              "isVisible": {
+                                "type": "boolean",
+                                "description": "Hidden links stay here but not on the website."
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url",
+                              "isVisible"
+                            ]
+                          },
+                          "description": "Sub-links, in order."
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "url",
+                        "isVisible",
+                        "children"
+                      ]
+                    },
+                    "description": "Top links, in order."
+                  }
+                },
+                "required": [
+                  "links"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved links.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "links": {
+                          "maxItems": 15,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60,
+                                "description": "Link text."
+                              },
+                              "url": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 500,
+                                    "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null when the heading only opens its sub-links."
+                              },
+                              "isVisible": {
+                                "type": "boolean",
+                                "description": "Hidden links stay here but not on the website."
+                              },
+                              "children": {
+                                "maxItems": 30,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 60,
+                                      "description": "Link text."
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 500,
+                                      "pattern": "^(\\/(?![/\\\\])\\S*|https:\\/\\/[^\\s/]\\S*)$",
+                                      "description": "Where the link goes."
+                                    },
+                                    "isVisible": {
+                                      "type": "boolean",
+                                      "description": "Hidden links stay here but not on the website."
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "url",
+                                    "isVisible"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "Sub-links, in order."
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "url",
+                              "isVisible",
+                              "children"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Top links, in order."
+                        }
+                      },
+                      "required": [
+                        "links"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but the staff role lacks `content:edit`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such menu."
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminBearerAuth": []
+          }
+        ]
+      }
+    },
     "/v1/admin/payments": {
       "get": {
         "operationId": "listPayments",
