@@ -152,7 +152,7 @@ const imageOf = (mediaIdColumn: SQL): SQL<ImageRow | null> => sql<ImageRow | nul
   FROM media_assets m WHERE m.id = ${mediaIdColumn} AND m.deleted_at IS NULL
 )`;
 
-const handleOfCollection = (idColumn: SQL): SQL<string | null> => sql<string | null>`(
+export const handleOfCollection = (idColumn: SQL): SQL<string | null> => sql<string | null>`(
   SELECT c.handle FROM collections c
   WHERE c.id = ${idColumn} AND c.deleted_at IS NULL
 )`;

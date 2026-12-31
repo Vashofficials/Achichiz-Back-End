@@ -4,7 +4,7 @@
 
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { cmsSectionItems, productCollections, products } from '../../db/schema/index.js';
+import { cmsSectionItems, menuItems, productCollections, products } from '../../db/schema/index.js';
 
 type Row = Record<string, unknown>;
 
@@ -73,10 +73,13 @@ export async function enrichBlogs(rows: Row[]): Promise<Row[]> {
 
 export async function enrichMenus(rows: Row[]): Promise<Row[]> {
   if (rows.length === 0) return rows;
-  return rows.map((row) => ({
-    ...row,
-    children: 0, // Would require joining with menu_items in production
-  }));
+  const counts = await db
+    .select({ menuId: menuItems.menuId, n: count() })
+    .from(menuItems)
+    .where(inArray(menuItems.menuId, rows.map((r) => String(r['id']))))
+    .groupBy(menuItems.menuId);
+  const byMenu = new Map(counts.map((c) => [c.menuId, c.n]));
+  return rows.map((row) => ({ ...row, children: byMenu.get(String(row['id'])) ?? 0 }));
 }
 
 export async function enrichMediaLibrary(rows: Row[]): Promise<Row[]> {

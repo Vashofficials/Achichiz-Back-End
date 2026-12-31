@@ -30,6 +30,7 @@ import { adminOrdersRouter } from './modules/admin-orders/admin-orders.routes.js
 import { productMediaRouter } from './modules/admin-catalogue/product-media.routes.js';
 import { collectionProductsRouter } from './modules/admin-catalogue/collection-products.routes.js';
 import { adminCmsItemsRouter } from './modules/content/admin-cms-items.routes.js';
+import { adminMenuItemsRouter } from './modules/content/admin-menu-items.routes.js';
 import { adminPaymentsRouter } from './modules/payments/admin-payments.routes.js';
 import { adminInvoicesRouter } from './modules/payments/admin-invoices.routes.js';
 import { adminCartsRouter } from './modules/admin-orders/admin-carts.routes.js';
@@ -90,6 +91,7 @@ apiRouter.use(adminActivityLogsRouter);
 apiRouter.use(adminApiKeysRouter); // Must come before adminResourceRouter to intercept POST /v1/admin/api-keys
 apiRouter.use(productMediaRouter); // Before adminResourceRouter: /products/:id/media must not be swallowed by the generic engine.
 apiRouter.use(collectionProductsRouter); // Before adminResourceRouter: /collections/:id/products must not be swallowed by the generic engine.
+apiRouter.use(adminMenuItemsRouter);
 apiRouter.use(adminCmsItemsRouter); // Before adminResourceRouter: /cms/sections/:id/items must not be swallowed by the generic engine.
 apiRouter.use(adminResourceRouter);
 apiRouter.use(adminOrdersRouter);
