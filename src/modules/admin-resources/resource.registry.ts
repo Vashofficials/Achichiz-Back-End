@@ -84,6 +84,7 @@ import { enrichDeliveryZones } from './enrich.delivery-zones.js';
 import { enrichHamperItems } from './enrich.hamper-items.js';
 import { enrichProductVariants } from './enrich.product-variants.js';
 import { enrichProducts } from './enrich.products.js';
+import { enrichReviews } from './enrich.reviews.js';
 import {
   enrichAutoDiscounts,
   enrichUpsellRules,
@@ -1322,6 +1323,7 @@ const reviewsResource = defineResource({
   slug: 'reviews',
   title: 'Reviews & Testimonials',
   description: 'Moderation queue for product reviews.',
+  enrich: enrichReviews,
   group: 'Customers',
   module: 'customers',
   name: { singular: 'Review', plural: 'Reviews' },

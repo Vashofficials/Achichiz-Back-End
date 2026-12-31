@@ -21219,6 +21219,17 @@
                                 ],
                                 "description": "Variant id, or null for a built hamper."
                               },
+                              "productHandle": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Product page to open or review, or null when the product is gone or this is a built hamper."
+                              },
                               "hamper": {
                                 "anyOf": [
                                   {
@@ -21571,6 +21582,7 @@
                             "required": [
                               "id",
                               "variantId",
+                              "productHandle",
                               "hamper",
                               "sku",
                               "title",
@@ -22172,6 +22184,17 @@
                                 ],
                                 "description": "Variant id, or null for a built hamper."
                               },
+                              "productHandle": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Product page to open or review, or null when the product is gone or this is a built hamper."
+                              },
                               "hamper": {
                                 "anyOf": [
                                   {
@@ -22524,6 +22547,7 @@
                             "required": [
                               "id",
                               "variantId",
+                              "productHandle",
                               "hamper",
                               "sku",
                               "title",
@@ -27810,6 +27834,17 @@
                 "featured"
               ]
             }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "description": "Only reviews with this many stars. The summary still counts all of them.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
           }
         ],
         "responses": {
@@ -27911,6 +27946,32 @@
                               "isFeatured": {
                                 "type": "boolean"
                               },
+                              "isVerifiedPurchase": {
+                                "type": "boolean",
+                                "description": "Written by a customer whose order for it arrived."
+                              },
+                              "photos": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "url"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "Photos the customer added."
+                              },
                               "submittedAt": {
                                 "type": "string"
                               }
@@ -27922,6 +27983,8 @@
                               "title",
                               "body",
                               "isFeatured",
+                              "isVerifiedPurchase",
+                              "photos",
                               "submittedAt"
                             ],
                             "additionalProperties": false
@@ -28000,6 +28063,16 @@
                   "body": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "photoIds": {
+                    "description": "Pictures from `POST /v1/store/media/upload`, in the order to show them.",
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
                   }
                 },
                 "required": [
@@ -28061,7 +28134,283 @@
             "description": "This customer already reviewed the product."
           },
           "422": {
-            "description": "No delivered order for this product."
+            "description": "No delivered order for this product, or a photo that cannot be used."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/products/{handle}/reviews/mine": {
+      "get": {
+        "operationId": "getMyProductReview",
+        "summary": "My review of a product, and whether I can write one",
+        "description": "Lets the website offer \"Rate this product\" only to a customer whose order for it arrived.",
+        "tags": [
+          "Catalogue"
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "`products.handle`, as used by `GET /v1/products/{handle}`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer’s own review, whatever its status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "canReview": {
+                          "type": "boolean",
+                          "description": "The customer received this product."
+                        },
+                        "review": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "rating": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "body": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pending",
+                                    "published",
+                                    "rejected"
+                                  ]
+                                },
+                                "photos": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "url": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "url"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "rating",
+                                "title",
+                                "body",
+                                "status",
+                                "photos"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "canReview",
+                        "review"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such product."
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "updateMyProductReview",
+        "summary": "Change my review",
+        "description": "Replaces the customer’s own review, so send every field. It goes back to `pending`, so staff check the new text before it is shown.",
+        "tags": [
+          "Catalogue"
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "`products.handle`, as used by `GET /v1/products/{handle}`.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "photoIds": {
+                    "description": "Pictures from `POST /v1/store/media/upload`, in the order to show them.",
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": [
+                  "rating"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved, waiting for staff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "result"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "example": "success"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "pending"
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed or expired token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such product, or no review of it by this customer."
+          },
+          "422": {
+            "description": "A photo that cannot be used."
           }
         },
         "security": [

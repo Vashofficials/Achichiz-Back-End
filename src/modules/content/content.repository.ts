@@ -309,7 +309,7 @@ export async function listContentPages(
 /**
  * The occasions staff show on the website, with the live collection each one opens.
  *
- * Every occasion is a row staff can hide, so this list alone decides what is offered.
+ * None is offered until staff switch it on, so this list alone decides what the website shows.
  */
 export async function listOccasions(): Promise<
   { slug: string; title: string; collectionHandle: string | null }[]

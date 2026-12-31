@@ -7,9 +7,19 @@
  * stop trusting the rest of the page over.
  */
 
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db } from '../../config/db.js';
-import { customers, orderLines, orders, products, productVariants, reviews } from '../../db/schema/index.js';
+import {
+  customers,
+  mediaAssets,
+  orderLines,
+  orders,
+  products,
+  productVariants,
+  reviewPhotos,
+  reviews,
+} from '../../db/schema/index.js';
+import { invalidateCatalogueCache } from './catalogue.service.js';
 import { ConflictError, NotFoundError, UnprocessableError } from '../../lib/errors.js';
 
 export type ReviewSort = 'recent' | 'rating_desc' | 'rating_asc' | 'featured';
@@ -18,6 +28,7 @@ export type ListReviewsQuery = {
   page: number;
   perPage: number;
   sort: ReviewSort;
+  rating?: number | undefined;
 };
 
 const publishedOnly = (productId: string) =>
@@ -33,15 +44,21 @@ async function requireProduct(handle: string) {
   return product;
 }
 
-/** Save a customer's review of something they received. Staff decide whether it is shown. */
-export async function submitReview(
-  handle: string,
-  customerId: string,
-  input: { rating: number; title?: string | undefined; body?: string | undefined },
-): Promise<{ status: 'pending' }> {
-  const product = await requireProduct(handle);
+export type ReviewInput = {
+  rating: number;
+  title?: string | undefined;
+  body?: string | undefined;
+  photoIds?: string[] | undefined;
+};
 
-  const [bought] = await db
+type Photo = { id: string; url: string };
+
+/** Only plain photo formats: these are shown to other shoppers. */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** The first line of a delivered order in which this customer bought the product. */
+async function findDeliveredLine(productId: string, customerId: string) {
+  const [line] = await db
     .select({ lineId: orderLines.id, name: customers.fullName })
     .from(orderLines)
     .innerJoin(orders, eq(orders.id, orderLines.orderId))
@@ -51,11 +68,69 @@ export async function submitReview(
       and(
         eq(orders.customerId, customerId),
         eq(orders.status, 'delivered'),
-        eq(productVariants.productId, product.id),
+        eq(productVariants.productId, productId),
       ),
     )
     .orderBy(asc(orders.placedAt), asc(orderLines.id))
     .limit(1);
+  return line ?? null;
+}
+
+const ownReview = (productId: string, customerId: string) =>
+  and(eq(reviews.productId, productId), eq(reviews.customerId, customerId), isNull(reviews.deletedAt));
+
+/** Photos of several reviews at once, in the customer's order. */
+export async function findPhotos(reviewIds: string[]): Promise<Map<string, Photo[]>> {
+  const byReview = new Map<string, Photo[]>();
+  if (reviewIds.length === 0) return byReview;
+  const rows = await db
+    .select({
+      reviewId: reviewPhotos.reviewId,
+      id: mediaAssets.id,
+      url: sql<string>`coalesce(${mediaAssets.cdnUrl}, ${mediaAssets.url})`,
+    })
+    .from(reviewPhotos)
+    .innerJoin(mediaAssets, eq(mediaAssets.id, reviewPhotos.mediaId))
+    .where(and(inArray(reviewPhotos.reviewId, reviewIds), isNull(mediaAssets.deletedAt)))
+    .orderBy(asc(reviewPhotos.position));
+  for (const { reviewId, ...photo } of rows)
+    byReview.set(reviewId, [...(byReview.get(reviewId) ?? []), photo]);
+  return byReview;
+}
+
+async function checkPhotos(photoIds: string[] = []): Promise<string[]> {
+  const ids = [...new Set(photoIds)];
+  if (ids.length === 0) return ids;
+  const found = await db
+    .select({ id: mediaAssets.id })
+    .from(mediaAssets)
+    .where(
+      and(
+        inArray(mediaAssets.id, ids),
+        inArray(mediaAssets.mimeType, PHOTO_TYPES),
+        isNull(mediaAssets.deletedAt),
+      ),
+    );
+  if (found.length !== ids.length)
+    throw new UnprocessableError(
+      'One of your photos could not be used. Please add it again as a JPG, PNG or WEBP picture.',
+      'review_photo_invalid',
+    );
+  return ids;
+}
+
+const photoRows = (reviewId: string, ids: string[]) =>
+  ids.map((mediaId, position) => ({ reviewId, mediaId, position }));
+
+/** Save a customer's review of something they received. Staff decide whether it is shown. */
+export async function submitReview(
+  handle: string,
+  customerId: string,
+  input: ReviewInput,
+): Promise<{ status: 'pending' }> {
+  const product = await requireProduct(handle);
+
+  const bought = await findDeliveredLine(product.id, customerId);
   if (!bought) {
     throw new UnprocessableError(
       'You can review this product after your order for it is delivered.',
@@ -67,33 +142,87 @@ export async function submitReview(
   const [existing] = await db
     .select({ id: reviews.id })
     .from(reviews)
-    .where(
-      and(
-        eq(reviews.productId, product.id),
-        eq(reviews.customerId, customerId),
-        isNull(reviews.deletedAt),
-      ),
-    )
+    .where(ownReview(product.id, customerId))
     .limit(1);
   if (existing) throw already();
+  const photoIds = await checkPhotos(input.photoIds);
 
-  // The earliest delivered line is always the one used, so two taps at once meet on the
-  // unique index and only one is stored.
-  const saved = await db
-    .insert(reviews)
-    .values({
-      productId: product.id,
-      customerId,
-      orderLineId: bought.lineId,
-      authorName: bought.name || 'Achichiz customer',
-      rating: input.rating,
-      title: input.title || null,
-      body: input.body || null,
-      status: 'pending',
+  await db.transaction(async (tx) => {
+    // The earliest delivered line is always the one used, so two taps at once meet on the
+    // unique index and only one is stored.
+    const [saved] = await tx
+      .insert(reviews)
+      .values({
+        productId: product.id,
+        customerId,
+        orderLineId: bought.lineId,
+        authorName: bought.name || 'Achichiz customer',
+        rating: input.rating,
+        title: input.title || null,
+        body: input.body || null,
+        status: 'pending',
+      })
+      .onConflictDoNothing()
+      .returning({ id: reviews.id });
+    if (!saved) throw already();
+    if (photoIds.length > 0) await tx.insert(reviewPhotos).values(photoRows(saved.id, photoIds));
+  });
+  return { status: 'pending' };
+}
+
+/** What the customer wrote before, and whether they may write now. */
+export async function getMine(handle: string, customerId: string) {
+  const product = await requireProduct(handle);
+  const [review] = await db
+    .select({
+      id: reviews.id,
+      rating: reviews.rating,
+      title: reviews.title,
+      body: reviews.body,
+      status: reviews.status,
     })
-    .onConflictDoNothing()
-    .returning({ id: reviews.id });
-  if (saved.length === 0) throw already();
+    .from(reviews)
+    .where(ownReview(product.id, customerId))
+    .limit(1);
+  if (!review)
+    return {
+      canReview: (await findDeliveredLine(product.id, customerId)) !== null,
+      review: null,
+    };
+  const { id, ...own } = review;
+  return { canReview: true, review: { ...own, photos: (await findPhotos([id])).get(id) ?? [] } };
+}
+
+/** Replace the customer's own review. Changed text is checked by staff again before it shows. */
+export async function updateMine(
+  handle: string,
+  customerId: string,
+  input: ReviewInput,
+): Promise<{ status: 'pending' }> {
+  const product = await requireProduct(handle);
+  const photoIds = await checkPhotos(input.photoIds);
+  await db.transaction(async (tx) => {
+    const [saved] = await tx
+      .update(reviews)
+      .set({
+        rating: input.rating,
+        title: input.title || null,
+        body: input.body || null,
+        status: 'pending',
+        isFeatured: false,
+        moderatedBy: null,
+        moderatedAt: null,
+        submittedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(ownReview(product.id, customerId))
+      .returning({ id: reviews.id });
+    if (!saved) throw new NotFoundError('Review', handle);
+    await tx.delete(reviewPhotos).where(eq(reviewPhotos.reviewId, saved.id));
+    if (photoIds.length > 0) await tx.insert(reviewPhotos).values(photoRows(saved.id, photoIds));
+  });
+  // It may have been published, so the product's stars can change.
+  await invalidateCatalogueCache();
   return { status: 'pending' };
 }
 
@@ -130,13 +259,20 @@ export async function listForProduct(handle: string, query: ListReviewsQuery) {
       title: reviews.title,
       body: reviews.body,
       isFeatured: reviews.isFeatured,
+      isVerifiedPurchase: sql<boolean>`${reviews.orderLineId} IS NOT NULL`,
       submittedAt: reviews.submittedAt,
     })
     .from(reviews)
-    .where(publishedOnly(product.id))
+    .where(
+      and(
+        publishedOnly(product.id),
+        query.rating === undefined ? undefined : eq(reviews.rating, query.rating),
+      ),
+    )
     .orderBy(...orderBy)
     .limit(query.perPage)
     .offset((query.page - 1) * query.perPage);
+  const photos = await findPhotos(rows.map((r) => r.id));
 
   return {
     acceptsReviews: true as const,
@@ -153,6 +289,8 @@ export async function listForProduct(handle: string, query: ListReviewsQuery) {
       title: r.title,
       body: r.body,
       isFeatured: r.isFeatured,
+      isVerifiedPurchase: r.isVerifiedPurchase,
+      photos: photos.get(r.id) ?? [],
       submittedAt: r.submittedAt.toISOString(),
     })),
   };

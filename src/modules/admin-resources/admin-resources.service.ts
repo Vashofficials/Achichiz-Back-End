@@ -36,7 +36,9 @@ import { invalidateContentCache } from '../content/content.service.js';
 const STOREFRONT_CACHED_MODULES = new Set<string>(['catalogue', 'inventory']);
 
 async function afterWrite(descriptor: ResourceDescriptor): Promise<void> {
-  if (STOREFRONT_CACHED_MODULES.has(descriptor.module)) await invalidateCatalogueCache();
+  // A published review changes the stars shown with its product.
+  if (STOREFRONT_CACHED_MODULES.has(descriptor.module) || descriptor.slug === 'reviews')
+    await invalidateCatalogueCache();
   if (descriptor.module === 'content') await invalidateContentCache();
 }
 import type { BulkResultResponse, ResourceSchemaResponse } from './admin-resources.schemas.js';
