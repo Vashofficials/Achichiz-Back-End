@@ -140,14 +140,22 @@ async function resolveOrCreateCart(token: string | undefined, customerId?: strin
 export async function resolveOwnedCart(
   customerId: string,
   token: string | undefined,
+  /**
+   * Buy Now: the token names a one-off cart holding only the product being bought. It is
+   * checked out as it stands and never merged, so the shopper's own cart is left alone.
+   */
+  opts: { buyNow?: boolean } = {},
 ): Promise<repo.CartRow> {
   let cart: repo.CartRow | null = null;
+  if (opts.buyNow && !token) throw new UnprocessableError('Your cart is empty.', 'cart_empty');
   if (token) {
     const found = await repo.findCartByToken(token);
     if (!found) throw new NotFoundError('Cart');
     if (found.customerId && found.customerId !== customerId) throw new NotFoundError('Cart');
     assertOpen(found);
-    if (!found.customerId) {
+    if (opts.buyNow) {
+      cart = found;
+    } else if (!found.customerId) {
       const existing = await repo.findOpenCartByCustomer(customerId);
       if (existing && existing.id !== found.id) {
         await mergeCart(customerId, token);
@@ -237,7 +245,11 @@ export type PricingContext = {
 };
 
 /** For pricing where delivery does not matter: an empty cart, or testing a coupon. */
-const NO_DELIVERY: DeliveryPricing = { surcharges: { standard: 0 }, freeThresholdPaise: null };
+const NO_DELIVERY: DeliveryPricing = {
+  surcharges: { standard: 0 },
+  freeThresholdPaise: null,
+  enabledTypes: ['standard'],
+};
 
 const shippingConfig = (
   zoneBaseFeePaise: number | null,
@@ -504,6 +516,7 @@ export function toCartResponse(state: CartState): CartResponse {
     totals: state.breakdown,
     itemCount: state.breakdown.itemCount,
     hasUnavailableLines: lines.some((l) => !l.inStock),
+    buyNowCheckout: true,
     updatedAt: state.cart.updatedAt.toISOString(),
   };
 }
@@ -528,6 +541,7 @@ function emptyCartResponse(): CartResponse {
     totals: breakdown,
     itemCount: 0,
     hasUnavailableLines: false,
+    buyNowCheckout: true,
     updatedAt: new Date().toISOString(),
   };
 }

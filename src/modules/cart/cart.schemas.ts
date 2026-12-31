@@ -192,6 +192,9 @@ export const cart = z.object({
   totals: priceBreakdown.describe('Server-computed money. Standard delivery, prepaid, before an address is known.'),
   itemCount: z.number().int().describe('Total units, not the number of lines.'),
   hasUnavailableLines: z.boolean().describe('True when any line exceeds available stock. Checkout will reject.'),
+  buyNowCheckout: z
+    .literal(true)
+    .describe('This API can check out a one-off cart on its own: send `buyNow: true` with its token.'),
   updatedAt: z.string().describe('ISO-8601 timestamp of the last change.'),
 });
 

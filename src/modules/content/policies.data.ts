@@ -59,7 +59,6 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
       {
         type: 'list',
         items: [
-          'Lucknow Local Deliveries: Delivered within 24 hours of dispatch via local studio couriers.',
           'Metro Cities (Delhi NCR, Mumbai, Bengaluru, Kolkata, Chennai, Hyderabad): 2 to 4 business days.',
           'Rest of India (Tier 2 & 3 Cities, Regional Towns): 4 to 7 business days.',
           'Remote Locations & Special Pin Codes (J&K, North-East, Island Territories): 7 to 10 business days.',
@@ -72,9 +71,8 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
       {
         type: 'list',
         items: [
-          'Standard Delivery across India is completely FREE on all prepaid and COD orders valued at ₹999 or above.',
-          'For orders below ₹999, a nominal flat shipping fee of ₹79 is applied at checkout.',
-          'Express same-day delivery service within Lucknow city limits is available for ₹149 on orders placed before 1:00 PM.',
+          'Standard Delivery across India is completely FREE on all prepaid and COD orders valued at ₹299 or above.',
+          'For orders below ₹299, a nominal flat shipping fee of ₹49 is applied at checkout.',
         ],
       },
       {
@@ -105,7 +103,7 @@ export const CANONICAL_POLICIES: Record<PolicySlug, ContentPageDetail> = {
     seo: {
       metaTitle: 'Shipping & Delivery Policy | Achichiz Lucknow',
       metaDescription:
-        'Read about Achichiz shipping timelines, free delivery thresholds across India, local Lucknow same-day delivery, and eco-friendly packaging standards.',
+        'Read about Achichiz shipping timelines, free delivery thresholds across India, and eco-friendly packaging standards.',
       canonicalUrl: 'https://achichiz.com/policies/shipping',
       focusKeyword: 'Achichiz shipping policy',
       robotsIndex: true,

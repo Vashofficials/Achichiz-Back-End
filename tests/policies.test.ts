@@ -96,7 +96,7 @@ describe('Storefront Policy Pages - Schema & Content Verification', () => {
     expect(shipping.heading).toBe('Shipping & Delivery Policy');
     const shippingContent = JSON.stringify(shipping.body);
     expect(shippingContent).toContain('Lucknow');
-    expect(shippingContent).toContain('999');
+    expect(shippingContent).toContain('299');
     expect(shippingContent).toContain('Blue Dart');
     expect(shippingContent).toContain('Eco Packaging');
 

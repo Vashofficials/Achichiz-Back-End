@@ -70,12 +70,12 @@ export const DEFAULT_DELIVERY_METHODS: DeliveryMethods = [
   {
     id: 'standard',
     apiValue: 'standard',
-    label: 'Standard delivery (Lucknow)',
-    eta: '1–3 working days',
-    // Published shipping policy: ₹79 below ₹999, free from ₹999.
-    pricePaise: 7_900,
-    price: 79,
-    freeAbovePaise: 99_900,
+    label: 'Standard delivery',
+    eta: '4–7 working days',
+    // Owner's rule of 28 Dec 2026: ₹49 below ₹299, free from ₹299.
+    pricePaise: 4_900,
+    price: 49,
+    freeAbovePaise: 29_900,
     enabled: true,
     sortOrder: 1,
   },
@@ -86,7 +86,8 @@ export const DEFAULT_DELIVERY_METHODS: DeliveryMethods = [
     eta: 'Next working day',
     pricePaise: 24_900,
     price: 249,
-    enabled: true,
+    // Only standard delivery is offered. Staff can switch these back on under Shipping rules.
+    enabled: false,
     sortOrder: 2,
   },
   {
@@ -96,7 +97,7 @@ export const DEFAULT_DELIVERY_METHODS: DeliveryMethods = [
     eta: 'Today, before 9 PM',
     pricePaise: 49_900,
     price: 499,
-    enabled: true,
+    enabled: false,
     sortOrder: 3,
   },
   {
@@ -155,6 +156,8 @@ export type DeliveryPricing = {
   surcharges: Record<string, number>;
   /** Standard delivery is free from this order value. Null when it never is. */
   freeThresholdPaise: number | null;
+  /** The delivery types staff have switched on. An order for any other is refused. */
+  enabledTypes: string[];
 };
 
 /**
@@ -178,6 +181,10 @@ export async function getDeliveryPricing(): Promise<DeliveryPricing> {
   }
 
   const standard = methods.find((m) => m.apiValue === 'standard');
-  return { surcharges: map, freeThresholdPaise: standard?.freeAbovePaise ?? null };
+  return {
+    surcharges: map,
+    freeThresholdPaise: standard?.freeAbovePaise ?? null,
+    enabledTypes: methods.filter((m) => m.enabled && m.apiValue).map((m) => m.apiValue as string),
+  };
 }
 

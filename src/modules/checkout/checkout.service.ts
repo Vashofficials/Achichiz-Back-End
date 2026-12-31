@@ -249,6 +249,8 @@ type QuoteContext = {
   isInterstate: boolean;
   state: Awaited<ReturnType<typeof cartService.loadCartState>>;
   surcharges: Record<string, number>;
+  /** Delivery types staff have switched on. */
+  enabledTypes: readonly string[];
 };
 
 async function buildContext(
@@ -256,7 +258,9 @@ async function buildContext(
   body: CheckoutQuoteBody,
   now: Date,
 ): Promise<QuoteContext> {
-  const cart = await cartService.resolveOwnedCart(customerId, body.cartToken);
+  const cart = await cartService.resolveOwnedCart(customerId, body.cartToken, {
+    buyNow: body.buyNow,
+  });
   const destination = await resolveDestination(customerId, body);
   assertDeliveryDateSane(body.requestedDeliveryDate, now);
 
@@ -281,7 +285,15 @@ async function buildContext(
     couponCodeOverride: body.couponCode,
   });
 
-  return { cart, destination, zone, supply, isInterstate, state, surcharges: deliveryPricing.surcharges };
+  return { cart, destination, zone, supply, isInterstate, state, surcharges: deliveryPricing.surcharges, enabledTypes: deliveryPricing.enabledTypes };
+}
+
+/** What the destination allows, and only for the delivery types staff have switched on. */
+function offeredAvailability(ctx: QuoteContext, type: DeliveryType, now: Date): DeliveryAvailability {
+  if (type !== 'standard' && !ctx.enabledTypes.includes(type)) {
+    return { available: false, reason: 'This delivery option is not offered.', eta: null };
+  }
+  return availabilityFor(type, ctx.zone, now);
 }
 
 export async function quote(
@@ -291,7 +303,7 @@ export async function quote(
 ): Promise<CheckoutQuoteResponse> {
   const ctx = await buildContext(customerId, body, now);
 
-  const chosen = availabilityFor(body.deliveryType, ctx.zone, now);
+  const chosen = offeredAvailability(ctx, body.deliveryType, now);
   const cod = codEligible(ctx.zone);
   const warnings = [...ctx.state.warnings];
   if (!chosen.available && chosen.reason) warnings.push(chosen.reason);
@@ -308,7 +320,7 @@ export async function quote(
     paymentMethodAllowed: body.paymentMethod === 'cod' ? cod : true,
     estimatedDeliveryDate: body.requestedDeliveryDate ?? chosen.eta,
     deliveryOptions: DELIVERY_TYPES.map((type) => {
-      const availability = availabilityFor(type, ctx.zone, now);
+      const availability = offeredAvailability(ctx, type, now);
       return {
         deliveryType: type,
         available: availability.available,
@@ -369,7 +381,7 @@ function assertOrderable(ctx: QuoteContext, body: CreateOrderBody, now: Date): v
     );
   }
 
-  const availability = availabilityFor(body.deliveryType, ctx.zone, now);
+  const availability = offeredAvailability(ctx, body.deliveryType, now);
   if (!availability.available) {
     throw new UnprocessableError(
       availability.reason ?? 'That delivery option is not available.',

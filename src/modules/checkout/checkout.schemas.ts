@@ -162,6 +162,13 @@ export const checkoutQuoteBody = z.object({
     .max(255)
     .optional()
     .describe('Opaque cart handle. Omit to quote the signed-in customer’s own cart.'),
+  buyNow: z
+    .boolean()
+    .default(false)
+    .describe(
+      'Buy Now. `cartToken` is a one-off cart: price and order only what is in it, and leave the ' +
+        'customer’s own cart untouched. Without it a guest cart is merged into the customer’s cart.',
+    ),
   addressId: z
     .uuid()
     .optional()
